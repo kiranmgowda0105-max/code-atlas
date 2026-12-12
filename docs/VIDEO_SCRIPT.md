@@ -1,5 +1,7 @@
 # CodeAtlas: submission video script
 
+> **The official Round 2 submission is different:** a single uncut Google Meet recording, 7 to 10 minutes, slides first and then the live demo. Its deck and team script are in [`presentation/`](presentation/README.md). The script below is for a separate edited product video (social posts, the README, a backup demo).
+
 Target length: **3 minutes 30 seconds** (hard stop at 4:00). A [60-second cut](#60-second-cut) follows the full shot list. Every shot below is a state the app reaches with one click, mostly through the in-app **Tour**, so the recording never depends on hunting around the map.
 
 All numbers quoted are what the bundled UniBank Core sample shows today. Re-check them on screen before recording; if the sample changes, the numbers change.
