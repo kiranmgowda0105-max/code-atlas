@@ -18,7 +18,17 @@ def is_visible(g: CodeGraph, node_id: str, level: str) -> bool:
     if level == "system":
         return kind == "system" and n.get("parent") is not None
     if level == "module":
-        return kind in ("module", "table")
+        if kind == "table":
+            return True
+        if kind != "module":
+            return False
+        # a module that only holds DDL is represented by its tables
+        return any(
+            g.nodes[d]["kind"] != "table"
+            and not (g.nodes[d]["kind"] == "file" and _has_child_kind(g, d, {"table"})
+                     and not _has_child_kind(g, d, {"class", "function", "paragraph"}))
+            for d in g.descendants(node_id)
+        )
     if level == "class":
         if kind in ("class", "table", "api"):
             return kind != "class" or g.nodes.get(n.get("parent") or "", {}).get("kind") == "file"
