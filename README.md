@@ -1,33 +1,39 @@
 <p align="center"><img src="docs/banner.svg" alt="CodeAtlas" width="100%"></p>
 
 <p align="center">
-  <b>Turn any codebase into an interactive, AI-explained application map.</b><br>
-  Java · COBOL · Python · SQL in one graph, from system view down to a single function.
+  <b>Survey a legacy system before you change it.</b><br>
+  COBOL, JCL, Java, Python and SQL in one graph: impact analysis, a CRUD matrix, extracted business rules and a migration plan.
 </p>
 
 <p align="center">
   <a href="https://code-atlas-theta-ten.vercel.app"><b>Live demo</b></a> ·
   <a href="https://codeatlas-api-zke6.onrender.com/docs">API docs</a> ·
   <a href="#screenshots">Screenshots</a> ·
+  <a href="docs/VIDEO_SCRIPT.md">Demo script</a> ·
+  <a href="docs/PLAN.md">Improvement plan</a> ·
   <a href="#team">Team</a>
 </p>
 
 > **Live:** frontend on Vercel at https://code-atlas-theta-ten.vercel.app, API on Render at https://codeatlas-api-zke6.onrender.com.
-> The demo still works if the API is asleep or down: the frontend falls back to a built-in engine and shows an **offline demo mode** pill.
+> The demo still works if the API is asleep or down: the frontend falls back to a built-in engine and the status reads **In-browser**.
 
 ---
 
 ## Screenshots
 
-| Module map | Code ↔ map sync |
-|---|---|
-| ![Module map](docs/screenshots/module-map.png) | ![Code sync](docs/screenshots/code-sync.png) |
-| **Impact analysis across languages** | **Graph-grounded copilot with citations** |
-| ![Impact](docs/screenshots/impact.png) | ![Copilot](docs/screenshots/copilot.png) |
-| **Architecture insights** | **Data-flow mode** |
-| ![Insights](docs/screenshots/insights.png) | ![Data flow](docs/screenshots/dataflow.png) |
+Captured from the current build at 1600×900. The pre-redesign screens are kept in [`docs/screenshots/before/`](docs/screenshots/before/) for comparison.
 
-![Landing](docs/screenshots/landing.png)
+| Overview: what this system is and where to start | Impact across Java, DB2 and COBOL |
+|---|---|
+| ![Overview](docs/screenshots/after/03-workspace-overview.png) | ![Impact](docs/screenshots/after/06-impact.png) |
+| **Nightly JCL job, step by step** | **CRUD matrix: who writes each table** |
+| ![JCL batch](docs/screenshots/after/07-jcl-batch.png) | ![CRUD matrix](docs/screenshots/after/08-crud-matrix.png) |
+| **Business rules that disagree across languages** | **Migration plan in strangler-fig waves** |
+| ![Business rules](docs/screenshots/after/09-business-rules.png) | ![Migration plan](docs/screenshots/after/10-migration-plan.png) |
+| **Copilot answers cited to file and line** | **Guided tour for demos and onboarding** |
+| ![Copilot](docs/screenshots/after/11-copilot.png) | ![Tour](docs/screenshots/after/16-tour-step2.png) |
+
+![Landing](docs/screenshots/after/01-landing.png)
 
 ## The problem
 
@@ -39,16 +45,21 @@ Existing tools draw a diagram for one language, or require a heavy server instal
 
 | | |
 |---|---|
-| **Multi-language parsing** | Java (classes, methods, Spring endpoints, embedded SQL), COBOL (programs, paragraphs, `PERFORM`, `CALL`, `COPY`, `EXEC SQL`), Python (`ast`), SQL DDL. |
+| **Multi-language parsing** | Java (classes, methods, Spring endpoints, embedded SQL), COBOL (programs, paragraphs, `PERFORM`, `CALL`, `COPY`, `EXEC SQL`), JCL (jobs, steps, `DD` datasets, `COND`, programs run through `IKJEFT01` and `BPXBATCH`), Python (`ast`), SQL DDL. |
+| **Batch job lineage** | Each JCL step links to the COBOL or Python program it runs and the datasets it reads (`DISP=SHR/OLD`) and writes (`NEW/MOD`). Run conditions are explained in plain English. |
+| **CRUD matrix** | Every SQL statement is classified as create, read, update or delete. The Data tab shows program × table with clickable cells and flags tables written from more than one language. |
+| **Business rules** | Calculations, thresholds, validations, fallbacks and decision tables extracted from COBOL `COMPUTE`/`IF`/`EVALUATE`, Java and Python, each with its source line. Copies of a rule that disagree across languages are flagged, down to the rounding mode. |
+| **Migration plan** | Service candidates from community detection over code and shared tables, a readiness score with the factors behind it, strangler-fig waves, and API / batch / data seams. |
+| **Overview and guided tour** | The workspace opens on a summary with "needs attention" findings and seven one-click scenarios. The Tour button steps through them, so a demo or recording follows a fixed path. |
 | **Cross-language links** | Code is joined through the tables it reads and writes. `LoanService.calcInterest` → `LOANS` → `INTCALC` → `TRANSACTIONS` → `STMTGEN` is one path. |
 | **Semantic zoom** | System → Module → Class → Function. Double-click drills in with a breadcrumb. Compound groups, a minimap, and force / hierarchical / concentric layouts. |
 | **Two-way code sync** | Click a node and Monaco opens the exact lines. Click a line and the matching node lights up on the map. COBOL syntax highlighting is included. |
 | **Impact analysis** | Upstream (what may break) and downstream (what it relies on), a 0–100 risk score, cross-language ripple chains, affected APIs, and tests to run. |
 | **AI copilot** | Answers are built from graph facts, and every claim carries a `[File:line]` citation chip. An LLM (Groq / Gemini / Ollama) only rephrases. There is a deterministic fallback when no key is set. |
-| **Insights** | Health score, circular dependencies, dead code, hotspots, a module coupling heatmap, tables shared across languages, and dynamic calls flagged as low confidence. |
+| **Health** | Health score, circular dependencies, dead code, hotspots, a module coupling heatmap, tables shared across languages, and dynamic calls flagged as low confidence. |
 | **Data-flow mode** | Shows only the reads/writes between code and tables. |
 | **Export** | PNG, SVG, JSON graph, Mermaid, and a Markdown architecture report. |
-| **Never-fail demo** | The sample graph and a TypeScript mirror of every engine ship in the frontend, so it works with no backend at all. |
+| **Never-fail demo** | The sample graph and a TypeScript mirror of every engine ship in the frontend, so it works with no backend at all. Rules, CRUD and the migration plan are computed at build time into the graph payload (`extras`), so they need no mirror. |
 
 Keyboard: `Ctrl K` search · `I` impact · `D` data flow · `F` fit · `1`–`4` zoom levels · `Esc` clear · `?` help.
 
@@ -66,10 +77,10 @@ flowchart LR
 
   subgraph API["Backend (FastAPI, Render)"]
     Ingest["Ingest<br/>ZIP · GitHub · sample"]
-    Parsers["Parsers<br/>Java · COBOL · Python · SQL"]
+    Parsers["Parsers<br/>Java · COBOL · JCL · Python · SQL"]
     Linker["Symbol index + linker"]
     Graph[("NetworkX CodeGraph<br/>in-memory LRU")]
-    Engines["Views · Impact · Insights · Search · Export"]
+    Engines["Views · Impact · Insights · Search · Export<br/>CRUD · Rules · Migration plan"]
     Copilot["Copilot<br/>facts + citations"]
     LLM["LLM (optional)<br/>Groq · Gemini · Ollama"]
     Ingest --> Parsers --> Linker --> Graph --> Engines
@@ -94,7 +105,8 @@ Every parser implements one interface: `BaseParser.parse(path, text) -> FileResu
    - **Java:** comment/string-aware stripping and brace matching. It also extracts fields, parameters and local variable types so `repo.findById()` resolves to `LoanRepository.findById`. Spring `@GetMapping`/`@PostMapping` become API nodes. SQL inside string literals becomes `reads`/`writes` edges to tables.
    - **COBOL:** fixed-format aware (columns 7–72). It finds `PROGRAM-ID`, paragraphs, `PERFORM`, static `CALL 'X'`, `COPY`, and `EXEC SQL … END-EXEC` blocks, including cursors declared in WORKING-STORAGE. A dynamic `CALL WS-VAR` is kept with confidence 0.6.
    - **Python:** the standard `ast` module. It covers imports (including function-local ones), defs/classes, calls resolved through import aliases, and SQL in strings. `globals().get(name)` is flagged as dynamic.
-   - **SQL:** `CREATE TABLE` → table nodes with columns.
+   - **JCL:** continuation-aware. `EXEC PGM=` steps become ordered step nodes under their job; `DD DSN=` datasets become dataset nodes (system libraries such as `STEPLIB` are skipped). `RUN PROGRAM(X)` under `IKJEFT01` and `python x.py` under `BPXBATCH` link the step to the real program.
+   - **SQL:** `CREATE TABLE` → table nodes with columns. Every embedded SQL statement is also classified C/R/U/D per table, stored on the edge as `ops`.
 2. **Link.** A global `SymbolIndex` resolves symbolic refs across files and languages. Exact matches get confidence **1.0**. Name-only heuristics get **0.6** and are drawn dashed, and you can hide them with a filter.
 3. **Graph.** Everything lands in a NetworkX `DiGraph` with a containment hierarchy: system → subsystem (language) → module (package / folder) → file → class → function. That hierarchy drives semantic zoom: each view shows the nearest visible ancestor of every node, and edges are aggregated between those ancestors.
 4. **Impact.** A BFS over an "affects" relation. Callers depend on callees; a table's readers are affected by its writers. COBOL working-storage coupling links paragraphs within a program. Risk score = base + reach + depth + DB writes + modules touched, capped at 100.
@@ -103,7 +115,7 @@ Every parser implements one interface: `BaseParser.parse(path, text) -> FileResu
 
 The copilot never asks an LLM to *discover* facts about the code.
 
-1. It extracts entities from the question (fuzzy-matched against node names) and detects the intent: impact, table usage, cycles, dead code, batch flow, callers, explain, or summary.
+1. It extracts entities from the question (fuzzy-matched against node names) and detects the intent: impact, table usage, CRUD, business rules, migration plan, cycles, dead code, batch job, callers, explain, or summary.
 2. It runs the matching graph query and writes a **deterministic markdown answer** in which every claim carries a citation (`LoanService.java:49`, `INTCALC.cbl:118`). These answers are fully usable on their own. This is what you get with no API key, and offline.
 3. If a provider is configured, the LLM receives *only those facts* with a strict "rephrase, don't add" prompt, and the answer streams back over SSE. Citation chips come from the facts, never from the model's text.
 
@@ -127,7 +139,7 @@ python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-pytest -q                        # 9 tests
+pytest -q                        # 16 tests
 
 # frontend (new terminal)
 cd frontend
@@ -149,6 +161,9 @@ Base URL: `VITE_API_URL`. Interactive docs are at `/docs`.
 | `GET` | `/api/graph/{id}?level=system\|module\|class\|function&focus=<node>` | Aggregated view at a zoom level (no `level` = full graph) |
 | `GET` | `/api/impact/{id}?node=<node>&depth=5` | Upstream/downstream, risk, cross-language chains, tests |
 | `GET` | `/api/insights/{id}` | Health, cycles, dead code, hotspots, coupling, shared tables |
+| `GET` | `/api/crud/{id}` | CRUD matrix: programs, tables, cells with evidence, per-table flags |
+| `GET` | `/api/rules/{id}?include_technical=false` | Business rules, cross-language duplicates and repeated constants |
+| `GET` | `/api/modernize/{id}` | Service candidates, readiness per unit, waves and seams |
 | `GET` | `/api/file/{id}?path=<path>` | Source text of one file |
 | `GET` | `/api/search/{id}?q=<text>` | Fuzzy node search |
 | `POST` | `/api/ask/{id}?stream=true` | `{"question", "focus_node"}`. SSE events `meta`, `token`, `done` (or JSON without `stream`) |
@@ -177,7 +192,7 @@ Render's free tier sleeps. On load, the frontend pings `/health` and shows **"wa
 
 ## Roadmap
 
-- Tree-sitter parsers for C#, Go, TypeScript and PL/I; JCL job-step graphs for batch scheduling.
+- Tree-sitter parsers for C#, Go, TypeScript and PL/I; CICS transaction maps; JCL `PROC` expansion.
 - Column-level data lineage (`LOANS.ACCRUED_INT`), not just table-level.
 - Git history overlay: churn × coupling hotspots, and "who to ask" per module.
 - PR bot: comment the impact radius and risk score on every pull request.
