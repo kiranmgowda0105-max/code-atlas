@@ -4,11 +4,11 @@ import clsx from 'clsx'
 import { motion } from 'framer-motion'
 import type { CodeGraph } from '../lib/engine/graph'
 import type { ImpactResult } from '../lib/types'
-import { LANG_COLORS, nodeColor } from '../lib/colors'
+import { LANG_COLORS, MAP, TONE, nodeColor } from '../lib/colors'
 import { LangBadge } from './LangIcon'
 import { Block, Figure, kindWord, sentence } from './ui'
 
-const RISK_TONE = (score: number) => (score >= 80 ? '#FF6B5E' : score >= 60 ? '#FF8F5E' : score >= 35 ? '#FFB547' : '#4ED19A')
+const RISK_TONE = (score: number) => (score >= 80 ? TONE.bad : score >= 60 ? TONE.high : score >= 35 ? TONE.warn : TONE.ok)
 
 /** Half-dial risk gauge. The number is the reading; the arc only shows the band. */
 export function RiskGauge({ score, level }: { score: number; level: string }) {
@@ -18,10 +18,10 @@ export function RiskGauge({ score, level }: { score: number; level: string }) {
   return (
     <div className="relative h-[78px] w-[140px] shrink-0">
       <svg viewBox="0 0 130 72" className="h-full w-full" aria-hidden>
-        <path d="M13 65 A52 52 0 0 1 117 65" fill="none" stroke="#294566" strokeWidth="9" strokeLinecap="butt" />
+        <path d="M13 65 A52 52 0 0 1 117 65" fill="none" stroke={MAP.track} strokeWidth="9" strokeLinecap="butt" />
         {[0.35, 0.6, 0.8].map((t) => {
           const a = Math.PI * (1 - t)
-          return <line key={t} x1={65 + 46 * Math.cos(a)} y1={65 - 46 * Math.sin(a)} x2={65 + 58 * Math.cos(a)} y2={65 - 58 * Math.sin(a)} stroke="#0D1A2B" strokeWidth="2" />
+          return <line key={t} x1={65 + 46 * Math.cos(a)} y1={65 - 46 * Math.sin(a)} x2={65 + 58 * Math.cos(a)} y2={65 - 58 * Math.sin(a)} stroke={MAP.notch} strokeWidth="2" />
         })}
         <motion.path d="M13 65 A52 52 0 0 1 117 65" fill="none" stroke={color} strokeWidth="9" strokeLinecap="butt" strokeDasharray={c}
           initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - score / 100) }} transition={{ duration: 0.8, ease: 'easeOut' }} />

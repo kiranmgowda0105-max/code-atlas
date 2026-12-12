@@ -5,6 +5,7 @@ import App from './App'
 import { ToastProvider } from './components/Toasts'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { startHealthCheck } from './lib/api'
+import './lib/theme'
 import './index.css'
 
 startHealthCheck()

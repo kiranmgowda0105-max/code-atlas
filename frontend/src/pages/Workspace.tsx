@@ -23,6 +23,9 @@ import { BackendPill } from '../components/BackendPill'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { FullScreenLoader } from '../components/FullScreenLoader'
 import { Logo } from '../components/Logo'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { toggleTheme } from '../lib/theme'
+import { gsap, useGSAP, whenMotionOk } from '../lib/motion'
 import { useToast } from '../components/Toasts'
 import { OverviewPanel, type Scenario } from '../components/OverviewPanel'
 import { RulesPanel } from '../components/RulesPanel'
@@ -96,6 +99,21 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
   const [tour, setTour] = useState<number | null>(null)
   const [code, setCode] = useState<CodeTarget | null>(null)
   const [palette, setPalette] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  // Opening the workspace: the chrome settles in from its edges while the map fades up
+  // underneath. Short (under a second) so it never stands between the user and the map.
+  useGSAP(() => {
+    const mm = whenMotionOk(() => {
+      const q = gsap.utils.selector(root)
+      gsap.timeline({ defaults: { duration: 0.55, ease: 'power3.out', clearProps: 'transform,opacity' } })
+        .from(q('[data-intro="top"]'), { y: -12, opacity: 0 })
+        .from(q('[data-intro="left"]'), { x: -18, opacity: 0 }, 0.08)
+        .from(q('[data-intro="right"]'), { x: 18, opacity: 0 }, 0.12)
+        .from(q('[data-intro="map"]'), { opacity: 0, scale: 0.985, duration: 0.8, ease: 'power2.out' }, 0.15)
+        .from(q('[data-intro="overlay"]'), { y: 8, opacity: 0, stagger: 0.06, duration: 0.45 }, 0.35)
+    })
+    return () => mm.revert()
+  }, { scope: root })
   const [exportOpen, setExportOpen] = useState(false)
   const [help, setHelp] = useState(false)
   const [pendingAsk, setPendingAsk] = useState<string | null>(null)
@@ -372,6 +390,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
       else if (e.key === 'f' || e.key === 'F') canvas.current?.fit()
       else if (e.key === 'd' || e.key === 'D') setMode((m) => (m === 'dataflow' ? 'normal' : 'dataflow'))
       else if (e.key === '?') setHelp((h) => !h)
+      else if (e.key === 't' || e.key === 'T') toggleTheme()
       else if (['1', '2', '3', '4'].includes(e.key)) changeLevel((['system', 'module', 'class', 'function'] as Level[])[Number(e.key) - 1])
     }
     window.addEventListener('keydown', onKey)
@@ -496,16 +515,16 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
   const modeLabel = mode === 'impact' ? 'Impact' : mode === 'dataflow' ? 'Data flow' : highlight.length ? 'Highlight' : 'Survey'
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-ink-900">
+    <div ref={root} className="flex h-screen flex-col overflow-hidden bg-ink-900">
       {/* TOP BAR */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-rule bg-ink-850 px-3">
+      <header data-intro="top" className="flex h-12 shrink-0 items-center gap-3 border-b border-rule bg-ink-850 px-3">
         <Link to="/" className="flex items-center rounded px-1 py-1 hover:bg-ink-700" title="Home"><Logo size={24} withText /></Link>
         <div className="h-5 w-px bg-rule" />
         <div className="min-w-0 truncate text-[13.5px] font-medium text-slate-100">{g.name}</div>
         <div className="mx-2 flex items-center rounded-md border border-rule bg-ink-900 p-0.5" role="tablist" aria-label="Zoom level">
           {LEVELS.map((l, i) => (
             <button key={l.id} role="tab" aria-selected={level === l.id} onClick={() => changeLevel(l.id)} title={`${l.label} level (${i + 1})`}
-              className={clsx('rounded px-3 py-1 text-[12.5px] font-medium transition-colors', level === l.id ? 'bg-ink-700 text-white shadow-[inset_0_-2px_0_#5FB4FF]' : 'text-slate-400 hover:text-slate-200')}>
+              className={clsx('rounded px-3 py-1 text-[12.5px] font-medium transition-colors', level === l.id ? 'bg-ink-700 text-white shadow-[inset_0_-2px_0_rgb(var(--c-cyan-400))]' : 'text-slate-400 hover:text-slate-200')}>
               {l.label}
             </button>
           ))}
@@ -515,7 +534,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
           <Search className="h-3.5 w-3.5" /> <span className="flex-1 truncate whitespace-nowrap text-left">Find a class, table, job…</span><span className="kbd">Ctrl K</span>
         </button>
         <div className="flex items-center gap-1">
-          <button className={clsx('btn h-8 px-2.5 text-[12.5px]', mode === 'impact' ? 'bg-breach/15 text-[#FFD3CE] ring-1 ring-breach/50' : 'text-slate-300 hover:bg-ink-700')} title="Impact of the selected node (I)"
+          <button className={clsx('btn h-8 px-2.5 text-[12.5px]', mode === 'impact' ? 'bg-breach/15 text-breach-soft ring-1 ring-breach/50' : 'text-slate-300 hover:bg-ink-700')} title="Impact of the selected node (I)"
             onClick={() => (mode === 'impact' ? clearAll() : runImpact())}>
             <Crosshair className="h-3.5 w-3.5" /> Impact
           </button>
@@ -540,6 +559,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
           </div>
           <button className="btn h-8 px-2.5 text-[12.5px] text-slate-300 hover:bg-ink-700" onClick={() => goTour(0)} title="Guided tour"><Play className="h-3.5 w-3.5" /> Tour</button>
           <button className="icon-btn" onClick={() => setHelp(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><Keyboard className="h-4 w-4" /></button>
+          <ThemeToggle />
         </div>
         <div className="h-5 w-px bg-rule" />
         <BackendPill />
@@ -547,7 +567,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
 
       <div className="flex min-h-0 flex-1">
         {/* LEFT RAIL */}
-        <div className="w-[248px] shrink-0 border-r border-rule bg-ink-850 xl:w-[264px]">
+        <div data-intro="left" className="w-[248px] shrink-0 border-r border-rule bg-ink-850 xl:w-[264px]">
           <ErrorBoundary label="Sidebar">
             <Sidebar graph={g} filters={filters} onFilters={setFilters} activeFile={code?.file ?? null} onOpenFile={onOpenFile} />
           </ErrorBoundary>
@@ -556,6 +576,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
         {/* MAP */}
         <div className="blueprint relative min-w-0 flex-1">
           <ErrorBoundary label="The map">
+            <div data-intro="map" className="absolute inset-0">
             <GraphCanvas
               graph={g}
               view={view}
@@ -570,10 +591,11 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
               onBgTap={() => setSelected(null)}
               onReady={(a) => (canvas.current = a)}
             />
+            </div>
           </ErrorBoundary>
 
           {/* breadcrumb */}
-          <nav aria-label="Location" className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-200px)] items-center gap-0.5 rounded-md border border-rule bg-ink-850/95 px-1 py-1 text-[12.5px] shadow-panel">
+          <nav data-intro="overlay" aria-label="Location" className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-200px)] items-center gap-0.5 rounded-md border border-rule bg-ink-850/95 px-1 py-1 text-[12.5px] shadow-panel">
             <button className="icon-btn h-6 w-6" title="Back to the module map" aria-label="Back to the module map" onClick={() => changeLevel('module')}><Home className="h-3.5 w-3.5" /></button>
             {crumbs.map((c, i) => {
               const n = g.node(c)
@@ -607,8 +629,8 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
                 {mode === 'impact' && impact && (
                   <>
                     <span className="flex items-center gap-1.5 text-slate-100"><span className="h-2 w-2 rounded-full bg-cyan-400" />{impact.label}</span>
-                    <span className="flex items-center gap-1.5 text-[#FFB0A8]"><span className="h-2 w-2 rounded-full bg-breach" />{impact.upstream.length} may break</span>
-                    <span className="flex items-center gap-1.5 text-[#FFD99A]"><span className="h-2 w-2 rounded-full bg-signal" />{impact.downstream.length} relied on</span>
+                    <span className="flex items-center gap-1.5 text-breach-soft"><span className="h-2 w-2 rounded-full bg-breach" />{impact.upstream.length} may break</span>
+                    <span className="flex items-center gap-1.5 text-signal-soft"><span className="h-2 w-2 rounded-full bg-signal" />{impact.downstream.length} relied on</span>
                     <span className="font-semibold text-white">Risk {impact.risk_score}</span>
                   </>
                 )}
@@ -629,7 +651,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
           )}
 
           {/* TITLE BLOCK: an engineering-drawing title block in place of a status bar */}
-          <div className="absolute bottom-3 left-3 z-10 grid grid-cols-[minmax(0,1fr)_auto] border border-rule bg-ink-850/95 text-[12px] shadow-panel" aria-label="Map details">
+          <div data-intro="overlay" className="absolute bottom-3 left-3 z-10 grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-md border border-rule bg-ink-850/95 text-[12px] shadow-panel" aria-label="Map details">
             <div className="border-b border-r border-rule px-3 py-1.5">
               <div className="font-display text-[14px] font-semibold leading-tight text-slate-100">{g.name}</div>
               <div className="text-[11.5px] text-slate-400">{g.stats.files} files, {g.stats.loc.toLocaleString()} lines</div>
@@ -671,7 +693,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
         </div>
 
         {/* INSPECTOR */}
-        <div className="relative flex shrink-0 border-l border-rule bg-ink-900" style={{ width: inspectorW }}>
+        <div data-intro="right" className="relative flex shrink-0 border-l border-rule bg-ink-900" style={{ width: inspectorW }}>
           <div className="absolute -left-1 top-0 z-20 h-full w-2 cursor-col-resize hover:bg-cyan-400/30" onMouseDown={startResize} role="separator" aria-orientation="vertical" aria-label="Resize panel" />
           <div className="relative min-w-0 flex-1">
             <div className={clsx('absolute inset-0', tab !== 'overview' && 'hidden')}>
@@ -738,7 +760,7 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
           <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setHelp(false)}>
             <motion.div initial={{ scale: 0.98 }} animate={{ scale: 1 }} className="glass-strong w-[400px] rounded-md p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Keyboard shortcuts">
               <div className="mb-3 flex items-center justify-between"><div className="panel-title">Keyboard shortcuts</div><button className="icon-btn h-7 w-7" onClick={() => setHelp(false)} aria-label="Close"><X className="h-4 w-4" /></button></div>
-              {[['Ctrl K', 'Find anything'], ['I', 'Impact of the selected node'], ['D', 'Data-flow mode'], ['F', 'Fit the map to the screen'], ['1 to 4', 'System, module, class, function level'], ['Esc', 'Clear impact, highlights and selection'], ['Double-click', 'Open a node'], ['?', 'This list']].map(([k, d]) => (
+              {[['Ctrl K', 'Find anything'], ['I', 'Impact of the selected node'], ['D', 'Data-flow mode'], ['F', 'Fit the map to the screen'], ['1 to 4', 'System, module, class, function level'], ['Esc', 'Clear impact, highlights and selection'], ['T', 'Light or dark theme'], ['Double-click', 'Open a node'], ['?', 'This list']].map(([k, d]) => (
                 <div key={k} className="flex items-center justify-between border-t border-rule/50 py-1.5 text-[13px]"><span className="text-slate-300">{d}</span><span className="kbd">{k}</span></div>
               ))}
             </motion.div>

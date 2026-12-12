@@ -23,20 +23,20 @@
 
 ## Screenshots
 
-Captured from the current build at 1600×900. The pre-redesign screens are kept in [`docs/screenshots/before/`](docs/screenshots/before/) for comparison.
+Captured from the current build at 1600×900 in the light theme, the default. The same screens in the dark blueprint theme are in [`docs/screenshots/after/`](docs/screenshots/after/) (press `T` in the app, or use the sun/moon button), and the pre-redesign screens are kept in [`docs/screenshots/before/`](docs/screenshots/before/) for comparison.
 The design rules (colour, type, layout, map encoding, writing) are in [docs/UI.md](docs/UI.md). What we audited, what we fixed, and what is still open are in [docs/INSPECTION.md](docs/INSPECTION.md).
 
 | Overview: what this system is and where to start | Impact across Java, DB2 and COBOL |
 |---|---|
-| ![Overview](docs/screenshots/after/03-workspace-overview.png) | ![Impact](docs/screenshots/after/06-impact.png) |
+| ![Overview](docs/screenshots/light/03-workspace-overview.png) | ![Impact](docs/screenshots/light/06-impact.png) |
 | **Nightly JCL job, step by step** | **CRUD matrix: who writes each table** |
-| ![JCL batch](docs/screenshots/after/07-jcl-batch.png) | ![CRUD matrix](docs/screenshots/after/08-crud-matrix.png) |
+| ![JCL batch](docs/screenshots/light/07-jcl-batch.png) | ![CRUD matrix](docs/screenshots/light/08-crud-matrix.png) |
 | **Business rules that disagree across languages** | **Migration plan in strangler-fig waves** |
-| ![Business rules](docs/screenshots/after/09-business-rules.png) | ![Migration plan](docs/screenshots/after/10-migration-plan.png) |
+| ![Business rules](docs/screenshots/light/09-business-rules.png) | ![Migration plan](docs/screenshots/light/10-migration-plan.png) |
 | **Copilot answers cited to file and line** | **Guided tour for demos and onboarding** |
-| ![Copilot](docs/screenshots/after/11-copilot.png) | ![Tour](docs/screenshots/after/16-tour-step2.png) |
+| ![Copilot](docs/screenshots/light/11-copilot.png) | ![Tour](docs/screenshots/light/16-tour-step2.png) |
 
-![Landing](docs/screenshots/after/01-landing.png)
+![Landing](docs/screenshots/light/01-landing.png)
 
 ## The problem
 
@@ -56,6 +56,7 @@ Existing tools draw a diagram for one language, or require a heavy server instal
 | **Overview and guided tour** | The workspace opens on a summary with "needs attention" findings and seven one-click scenarios. The Tour button steps through them, so a demo or recording follows a fixed path. |
 | **Cross-language links** | Code is joined through the tables it reads and writes. `LoanService.calcInterest` → `LOANS` → `INTCALC` → `TRANSACTIONS` → `STMTGEN` is one path. |
 | **Semantic zoom** | System → Module → Class → Function. Double-click drills in with a breadcrumb. Compound groups, a minimap, and force / hierarchical / concentric layouts. |
+| **Light and dark themes** | A quiet light theme (white sheets, graphite text, one blue accent) by default, and the dark blueprint theme one key away (`T`). The map, minimap, editor and gauges redraw in the active palette. |
 | **Two-way code sync** | Click a node and Monaco opens the exact lines. Click a line and the matching node lights up on the map. COBOL syntax highlighting is included. |
 | **Impact analysis** | Upstream (what may break) and downstream (what it relies on), a 0–100 risk score, cross-language ripple chains, affected APIs, and tests to run. |
 | **AI copilot** | Answers are built from graph facts, and every claim carries a `[File:line]` citation chip. An LLM (Groq / Gemini / Ollama) only rephrases. There is a deterministic fallback when no key is set. |
@@ -96,7 +97,7 @@ flowchart LR
 
 ## Tech stack
 
-- **Frontend:** React 18, TypeScript (strict), Vite, Tailwind CSS, Cytoscape.js (fcose, dagre, svg), Monaco Editor (bundled locally, no CDN), framer-motion, lucide-react.
+- **Frontend:** React 18, TypeScript (strict), Vite, Tailwind CSS, Cytoscape.js (fcose, dagre, svg), Monaco Editor (bundled locally, no CDN), GSAP (load and scroll sequences) and framer-motion (panel transitions), lucide-react.
 - **Backend:** Python 3.11, FastAPI, NetworkX, Pydantic v2, httpx (LLM + GitHub), pytest.
 - **Deploy:** Vercel (static SPA), Render (free web service).
 
@@ -191,6 +192,8 @@ Render's free tier sleeps. On load, the frontend pings `/health` and shows **"wa
 - **The LLM only rephrases.** This gives correctness over eloquence: every sentence traces to a graph fact and a line.
 - **Labels are decluttered like a map, not shrunk.** At class and function level there are 60–140 names on one screen. Labels grow as you zoom out and with how much a node is used, and a collision pass hides the minor ones until you zoom in or hover. Before this, labels were 4–6px on screen.
 - **Layouts don't animate node positions.** Animated layouts piled nodes up when highlight transitions ran at the same moment, so nodes are placed at once and only the camera moves.
+- **One set of classes, two themes.** Colour tokens are CSS variables of RGB channels, so Tailwind's `bg-ink-800/70` style classes work in both themes and no component needed a second set of styles. Canvas-drawn parts (Cytoscape, minimap, Monaco) can't read CSS variables, so `lib/colors.ts` holds both palettes and swaps them in place when the theme changes.
+- **Motion only where it carries meaning.** GSAP draws the logo, assembles the landing hero once, unrolls each product screen as it scrolls in, and settles the workspace in under a second. Nothing loops except the loading screen, and `prefers-reduced-motion` turns all of it off.
 - **Function-level views fade instead of hiding during impact.** You keep the spatial context of the whole system while the blast radius is lit.
 - **Sample repo is purpose-built** (`samples/unibank`). It deliberately contains a Java↔Java cycle, a Python import cycle, one dead method, a dynamic COBOL `CALL`, and the `LOANS` table shared by Java, COBOL and Python. That makes every feature visible in a 2-minute demo.
 - **Monaco is bundled** (only Java, Python, SQL plus a custom COBOL tokenizer) instead of loaded from a CDN, so offline demos have syntax highlighting. It is code-split, so the landing page loads about 120 KB gzipped.

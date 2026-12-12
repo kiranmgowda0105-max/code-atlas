@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Core } from 'cytoscape'
+import { IMPACT, MAP } from '../lib/colors'
+import { useTheme } from '../lib/theme'
 
 const W = 176
 const H = 116
@@ -8,6 +10,7 @@ const H = 116
 export function Minimap({ cy }: { cy: Core | null }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const tf = useRef({ s: 1, ox: 0, oy: 0 })
+  const theme = useTheme()
 
   useEffect(() => {
     if (!cy) return
@@ -32,7 +35,7 @@ export function Minimap({ cy }: { cy: Core | null }) {
       nodes.forEach((n) => {
         if (n.isParent()) {
           const b = n.boundingBox()
-          ctx.strokeStyle = 'rgba(141,164,191,0.25)'
+          ctx.strokeStyle = MAP.frame
           ctx.lineWidth = 1
           ctx.strokeRect(b.x1 * s + ox, b.y1 * s + oy, b.w * s, b.h * s)
           return
@@ -40,15 +43,15 @@ export function Minimap({ cy }: { cy: Core | null }) {
         const p = n.position()
         const faded = n.hasClass('faded')
         ctx.globalAlpha = faded ? 0.18 : 0.9
-        ctx.fillStyle = n.hasClass('up') ? '#FF6B5E' : n.hasClass('down') ? '#FFB547' : n.hasClass('hl') ? '#B49BFF' : n.data('color')
+        ctx.fillStyle = n.hasClass('up') ? IMPACT.up : n.hasClass('down') ? IMPACT.down : n.hasClass('hl') ? IMPACT.hl : n.data('color')
         ctx.beginPath()
         ctx.arc(p.x * s + ox, p.y * s + oy, Math.max(1.6, (n.data('size') || 20) * s * 0.35), 0, Math.PI * 2)
         ctx.fill()
       })
       ctx.globalAlpha = 1
       const ext = cy.extent()
-      ctx.strokeStyle = 'rgba(95,180,255,0.9)'
-      ctx.fillStyle = 'rgba(95,180,255,0.08)'
+      ctx.strokeStyle = MAP.view
+      ctx.fillStyle = MAP.viewFill
       ctx.lineWidth = 1.2
       const rx = ext.x1 * s + ox
       const ry = ext.y1 * s + oy
@@ -66,7 +69,7 @@ export function Minimap({ cy }: { cy: Core | null }) {
     return () => {
       cy.off('render', schedule)
     }
-  }, [cy])
+  }, [cy, theme])
 
   const panTo = (e: React.MouseEvent) => {
     if (!cy) return

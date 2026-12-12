@@ -6,6 +6,7 @@ import { languageFor, monaco } from '../lib/monaco'
 import type { Analysis } from '../lib/analysis'
 import { getFile } from '../lib/analysis'
 import { LangBadge } from './LangIcon'
+import { useTheme } from '../lib/theme'
 
 export interface CodeTarget {
   file: string
@@ -22,6 +23,7 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [mounted, setMounted] = useState(0)
+  const theme = useTheme()
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const decoRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null)
   const fileRef = useRef<string | null>(null)
@@ -142,7 +144,7 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
             value={content}
             language={lang}
             path={`${analysis.graph.id}/${target.file}`}
-            theme="codeatlas"
+            theme={theme === 'dark' ? 'codeatlas' : 'codeatlas-light'}
             onMount={onMount}
             loading={<div className="p-4 text-xs text-slate-500">Loading editor…</div>}
             options={{

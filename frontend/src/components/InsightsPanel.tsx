@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import type { Analysis } from '../lib/analysis'
 import { getInsights } from '../lib/analysis'
 import type { Insights } from '../lib/types'
-import { LANG_COLORS, langName } from '../lib/colors'
+import { LANG_COLORS, MAP, langName } from '../lib/colors'
 import { Block, Panel, sentence } from './ui'
 
 export function InsightsPanel({ analysis, onHighlight, onPick }: { analysis: Analysis; onHighlight: (ids: string[], level?: 'class') => void; onPick: (id: string) => void }) {
@@ -139,7 +139,7 @@ function Heatmap({ ins }: { ins: Insights }) {
               {matrix[r].map((v, c) => (
                 <div key={c} onMouseEnter={() => setHover({ r, c })} onMouseLeave={() => setHover(null)}
                   className="rounded-[3px] transition-transform hover:scale-125"
-                  style={{ width: cell, height: cell, background: v ? `rgba(95,180,255,${0.15 + 0.85 * (v / max)})` : 'rgba(41,69,102,0.35)', outline: hover?.r === r && hover?.c === c ? '1px solid #fff' : undefined }} />
+                  style={{ width: cell, height: cell, background: v ? `rgba(${MAP.heatOn},${0.15 + 0.85 * (v / max)})` : MAP.heatOff, outline: hover?.r === r && hover?.c === c ? `1px solid ${MAP.heatEdge}` : undefined }} />
               ))}
             </div>
           ))}

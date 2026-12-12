@@ -65,6 +65,32 @@ monaco.editor.defineTheme('codeatlas', {
   },
 })
 
+monaco.editor.defineTheme('codeatlas-light', {
+  base: 'vs',
+  inherit: true,
+  rules: [
+    { token: 'comment', foreground: '8a93a1', fontStyle: 'italic' },
+    { token: 'keyword', foreground: '5636b6' },
+    { token: 'string', foreground: '16805a' },
+    { token: 'number', foreground: 'a4600a' },
+    { token: 'type.identifier', foreground: '1b4a99', fontStyle: 'bold' },
+    { token: 'type', foreground: '1b4a99' },
+    { token: 'variable', foreground: 'b23a55' },
+    { token: 'annotation', foreground: 'b4407a' },
+  ],
+  colors: {
+    'editor.background': '#ffffff',
+    'editor.lineHighlightBackground': '#f4f5f700',
+    'editorLineNumber.foreground': '#c2c7cf',
+    'editorLineNumber.activeForeground': '#5e6775',
+    'editorGutter.background': '#ffffff',
+    'editor.selectionBackground': '#2f6bd626',
+    'editorIndentGuide.background1': '#eceef1',
+    'scrollbarSlider.background': '#161a2014',
+    'minimap.background': '#ffffff',
+  },
+})
+
 loader.config({ monaco })
 
 export function languageFor(path: string): string {

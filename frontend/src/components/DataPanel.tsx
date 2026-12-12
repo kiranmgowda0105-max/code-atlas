@@ -2,14 +2,15 @@ import { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import type { Analysis } from '../lib/analysis'
 import type { Citation } from '../lib/types'
-import { LANG_COLORS, langName } from '../lib/colors'
+import { LANG_COLORS, TONE, langName } from '../lib/colors'
 import { Block, CodeRef, Empty, Panel, kindWord } from './ui'
 
-const OP_STYLE: Record<string, { color: string; word: string }> = {
-  C: { color: '#4ED19A', word: 'creates' },
-  R: { color: '#8DA4BF', word: 'reads' },
-  U: { color: '#FFB547', word: 'updates' },
-  D: { color: '#FF6B5E', word: 'deletes' },
+// colours are read from the active theme each render
+const OP_STYLE: Record<string, { readonly color: string; word: string }> = {
+  C: { get color() { return TONE.ok }, word: 'creates' },
+  R: { get color() { return TONE.muted }, word: 'reads' },
+  U: { get color() { return TONE.warn }, word: 'updates' },
+  D: { get color() { return TONE.bad }, word: 'deletes' },
 }
 
 /** CRUD matrix: which program creates, reads, updates or deletes which table or dataset. */

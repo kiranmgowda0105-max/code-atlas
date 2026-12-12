@@ -3,7 +3,8 @@
 An audit of the CodeAtlas interface: what we looked for, what we found, and what has been fixed. The rules each
 finding is checked against are in [UI.md](UI.md). Screens referenced here are in
 [`screenshots/inspection/`](screenshots/inspection/), [`screenshots/before/`](screenshots/before/) (the app as
-cloned) and [`screenshots/after/`](screenshots/after/) (the app today).
+cloned), [`screenshots/light/`](screenshots/light/) (the app today, light theme, the default) and
+[`screenshots/after/`](screenshots/after/) (the app today, dark theme).
 
 ## How it was inspected
 
@@ -14,7 +15,7 @@ cloned) and [`screenshots/after/`](screenshots/after/) (the app today).
   the map settles and reports the size on screen. A second script runs the layout three times per level and counts
   overlapping group boxes.
 - Each screen was checked for six things:
-  1. **Readable**: text at least 11px on screen; contrast on the dark sheets.
+  1. **Readable**: text at least 11px on screen; contrast on the sheets (measured in round 3).
   2. **Clear hierarchy**: one obvious primary thing per view.
   3. **Consistent**: same components, words and colours for the same idea.
   4. **Plain writing**: sentence case, no jargon labels, actions named by what they do.
@@ -77,6 +78,44 @@ Run against the redesigned app on 12 December 2026.
 | K-01 | **Esc did not close the export menu** when focus was in the code editor; the menu stayed over the inspector ([before](screenshots/inspection/before-class-level.png), top right) | Medium | **Fixed.** Esc closes menus wherever focus is ([after](screenshots/inspection/after-export-esc.png)) |
 | K-02 | Esc on an open menu also cleared the selection and the impact you were looking at | Medium | **Fixed.** Closing a menu leaves the selection alone; a second Esc clears it |
 
+## Round 3: light theme, logo and motion
+
+The dark blueprint read as heavy on a projector and in a recorded video, so light became the default theme (spec in
+[UI.md](UI.md#themes)). Every screen was re-shot in both themes ([`light/`](screenshots/light/),
+[`after/`](screenshots/after/)) and checked again against the six points above, plus contrast measured with the WCAG
+formula instead of by eye.
+
+### Contrast (light theme)
+
+Ratios against white sheets / the `ink-850` wells. WCAG AA asks for 4.5:1 for small text and 3:1 for large text
+and for graphics such as map nodes and legend dots.
+
+| Token | Use | On white | On `ink-850` | Verdict |
+|---|---|---|---|---|
+| `slate-100` `#161A20` | Primary text | 17.5 | 16.0 | Pass |
+| `slate-300` `#3E4651` | Body text | 9.6 | 8.8 | Pass |
+| `slate-400` `#5E6775` | Secondary text, meta | 5.7 | 5.2 | Pass |
+| `slate-500` `#687180` | Hints, placeholders | 4.9 | 4.5 | Pass (was `#7F8896` at 3.6, darkened) |
+| `cyan-400` `#2F6BD6` | Accent, links; white text on the primary button | 5.0 | 4.6 | Pass |
+| `signal` `#A15F00` | "Relied on", warnings, "Waking server" | 5.1 | 4.6 | Pass (was `#B86E00` at 4.0, darkened) |
+| `breach` `#D33F31` | "May break", errors | 4.6 | 4.3 | Pass on white; large text only on wells |
+| `violet-400` `#6C4BD3` | Highlights | 5.9 | 5.4 | Pass |
+| map label `#262C35` | Node names on the dotted ground | 13.0 on `#F5F6F8` | | Pass |
+| language colours | Node fills, dots | 3.1 (Python) to 4.3 (COBOL) on the map ground | | Pass for graphics (3:1) |
+
+### Findings
+
+| # | Finding | Severity | Status |
+|---|---|---|---|
+| L-01 | The only theme was dark, heavy on a projector and in video; no way to switch | Medium | **Fixed.** Light by default, dark on the sun/moon button or `T`, remembered between visits, set before first paint so a dark-theme user never sees a white flash |
+| L-02 | Colours were hard-coded in 14 files (map styles, minimap, gauge, CRUD letters, heatmap, editor), so a theme could not reach them | High | **Fixed.** Tailwind tokens are CSS variables; drawn colours come from both palettes in `lib/colors.ts` and redraw on switch |
+| L-03 | Hint text and the amber "signal" were below 4.5:1 on white | Medium | **Fixed.** Darkened (table above) |
+| L-04 | Python yellow and SQL green from the dark palette vanish on white | High | **Fixed.** Separate light data colours (ochre, jade); node borders darken instead of lighten on light ground |
+| L-05 | The logo (a triangle of dots) said nothing about maps and was drawn in fixed dark colours | Low | **Fixed.** New mark: a folded map with a route through three stations, in `currentColor`; favicon and README banner redrawn |
+| L-06 | Nothing guided the eye when a page opened; the landing page appeared all at once | Low | **Fixed.** One GSAP load sequence on the landing hero, screens unroll as they scroll in, the workspace settles in under a second, the loader draws the logo's route. All of it off with reduced motion (checked: no transforms applied) |
+| L-07 | The primary button's text colour was `ink-950`, which is near-white in the light theme | High | **Fixed** before it shipped: a dedicated `on-accent` token |
+| L-08 | The landing images showed the dark app inside the light page | Medium | **Fixed.** Two sets, `public/shots/` (light) and `public/shots/dark/`, picked by the active theme |
+
 ## Still open
 
 | # | Finding | Severity | Notes |
@@ -85,11 +124,16 @@ Run against the redesigned app on 12 December 2026.
 | O-03 | A node's label can still run over a neighbouring node (the collision pass checks labels against labels, not against nodes) | Low | Add node boxes to the collision pass |
 | O-04 | The workspace bundle is 3.2 MB (887 KB gzipped), mostly the Monaco editor | Medium | Load Monaco only when the Code panel opens |
 | O-05 | Neither the workspace nor the landing page was checked below 1280px wide | Medium | The three-column workspace needs a narrow layout or a "use a wider screen" notice |
-| O-06 | Colour contrast checked by eye only (slate-400 on ink-800 for meta text) | Low | Run an automated WCAG check |
+| O-06 | Contrast is measured for the light theme (round 3) but not yet for the dark one | Low | Same table for the dark tokens |
+| O-07 | The dark set in `screenshots/after/` and the light set are shot from the same script, but the landing images in `public/shots/` have to be re-shot by hand when the UI changes | Low | Run `assets.mjs` in both themes as part of the release check |
 
 ## Checks after the fixes
 
 - `npx tsc -b` passes; `npm run build` passes.
 - `pytest`: 16 passed.
-- Screenshot run of all 17 states in `screenshots/after/`: no console errors, no page errors.
+- Screenshot run of all 17 states in `screenshots/light/` and again in `screenshots/after/` (dark): no console
+  errors, no page errors.
+- Reduced motion (Chrome emulation): the landing headline has no transform 300ms after load; everything is visible.
+- Theme persistence: with `ca-theme=dark` saved, a reload paints dark from the first frame and loads the dark
+  landing images.
 - Guided tour: all seven steps captured without errors.

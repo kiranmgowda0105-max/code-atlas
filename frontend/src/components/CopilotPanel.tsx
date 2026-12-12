@@ -176,7 +176,7 @@ export function CopilotPanel({ analysis, focusNode, pending, onPendingConsumed, 
           {busy ? (
             <button type="button" className="icon-btn bg-white/10" onClick={() => abortRef.current?.abort()} aria-label="Stop"><Square className="h-3.5 w-3.5" /></button>
           ) : (
-            <button type="submit" disabled={!input.trim()} className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cyan-400 text-ink-950 hover:bg-cyan-300 transition disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
+            <button type="submit" disabled={!input.trim()} className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cyan-400 text-on-accent hover:bg-cyan-500 transition disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
           )}
         </div>
       </form>

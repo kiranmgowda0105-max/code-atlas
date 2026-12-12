@@ -4,14 +4,18 @@ import { ArrowRight, Check, FileArchive, Github, Minus } from 'lucide-react'
 import { AnalyzeOverlay, type Step } from '../components/AnalyzeOverlay'
 import { BackendPill } from '../components/BackendPill'
 import { Logo } from '../components/Logo'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { useToast } from '../components/Toasts'
 import { API_URL, api, getStatus, waitForBackend } from '../lib/api'
 import { SAMPLE_ID, loadSampleData, register } from '../lib/analysis'
 import { langName } from '../lib/colors'
+import { useTheme } from '../lib/theme'
+import { gsap, splitWords, useGSAP, whenMotionOk } from '../lib/motion'
 import type { GraphData } from '../lib/types'
 
 const REPO_URL = 'https://github.com/kiranmgowda0105-max/code-atlas'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const HEADLINE = 'Survey a legacy system before you change it.'
 
 /** The questions a modernization team asks first, each answered by one screen of the product. */
 const QUESTIONS = [
@@ -35,6 +39,32 @@ const COMPARE: { cap: string; suites: Mark; dev: Mark; note?: string }[] = [
 ]
 
 export default function Landing() {
+  const theme = useTheme()
+  const shots = theme === 'dark' ? '/shots/dark/' : '/shots/'
+  const hero = useRef<HTMLElement>(null)
+  // One load sequence: the headline rises word by word, the copy follows, then the product
+  // sheet unrolls left to right and its title block settles on it. Below the fold, each
+  // product screen unrolls once as it scrolls into view.
+  useGSAP(() => {
+    const mm = whenMotionOk(() => {
+      const q = gsap.utils.selector(hero)
+      const tl = gsap.timeline({ delay: 0.05 })
+      tl.from(q('[data-word]'), { yPercent: 110, duration: 0.7, stagger: 0.04, ease: 'power4.out' })
+        .from(q('[data-hero="fade"]'), { y: 14, opacity: 0, stagger: 0.09, duration: 0.6 }, '-=0.45')
+        .fromTo(q('[data-hero="sheet"]'), { clipPath: 'inset(0 100% 0 0 round 8px)' }, { clipPath: 'inset(0 0% 0 0 round 8px)', duration: 1.1, ease: 'power3.inOut' }, 0.2)
+        .from(q('[data-hero="shot"]'), { scale: 1.06, duration: 1.6, ease: 'power2.out' }, '<')
+        .from(q('[data-hero="caption"]'), { y: 16, opacity: 0, duration: 0.6 }, '-=0.5')
+      gsap.utils.toArray<HTMLElement>(document.querySelectorAll('[data-reveal]')).forEach((el) => {
+        const text = el.parentElement?.querySelector('[data-reveal-text]')
+        const t = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 82%', once: true } })
+        t.fromTo(el, { clipPath: 'inset(0 0 100% 0 round 8px)' }, { clipPath: 'inset(0 0 0% 0 round 8px)', duration: 0.9, ease: 'power3.inOut' })
+          .from(el.querySelector('img'), { scale: 1.05, duration: 1.2, ease: 'power2.out' }, '<')
+        if (text) t.from(text.children, { y: 12, opacity: 0, stagger: 0.08, duration: 0.6 }, '<0.15')
+      })
+    })
+    return () => mm.revert()
+  }, { scope: hero })
+
   const nav = useNavigate()
   const { toast } = useToast()
   const [overlay, setOverlay] = useState<{ title: string; steps: Step[] } | null>(null)
@@ -145,9 +175,9 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-ink-900 text-slate-200">
       {/* NAV */}
-      <header className="sticky top-0 z-40 border-b border-rule bg-ink-900">
+      <header className="sticky top-0 z-40 border-b border-rule bg-ink-900/95 backdrop-blur" data-hero="nav">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-6">
-          <Logo withText />
+          <Logo withText intro />
           <nav className="hidden items-center gap-1 text-[14px] md:flex" aria-label="Sections">
             <a href="#questions" className="btn-ghost">What it answers</a>
             <a href="#compare" className="btn-ghost">Compared</a>
@@ -155,29 +185,32 @@ export default function Landing() {
             <a href="#team" className="btn-ghost">Team</a>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn-ghost"><Github className="h-4 w-4" /> Source</a>
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <BackendPill />
+            <ThemeToggle />
             <button className="btn-primary hidden sm:inline-flex" onClick={runSample}>Open the demo</button>
           </div>
         </div>
       </header>
 
       {/* HERO: the product itself, drawn as a survey sheet */}
-      <section className="blueprint border-b border-rule">
+      <section ref={hero} className="blueprint border-b border-rule">
         <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-6 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-20">
           <div>
-            <h1 className="font-display text-[44px] font-semibold leading-[1.04] text-white md:text-[56px]">
-              Survey a legacy system before you change it.
+            <h1 className="font-display text-[44px] font-semibold leading-[1.04] text-white md:text-[56px]" aria-label={HEADLINE}>
+              {splitWords(HEADLINE).map(({ w, i }) => (
+                <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-bottom"><span data-word className="inline-block">{w}</span></span>
+              ))}
             </h1>
-            <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-slate-300">
+            <p data-hero="fade" className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-slate-300">
               CodeAtlas maps COBOL, JCL, Java, Python and SQL into one navigable graph. See what a change will break, which programs write each table, the business rules hidden in the code, and a migration order you can defend.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div data-hero="fade" className="mt-8 flex flex-wrap items-center gap-3">
               <button className="btn-primary h-11 px-5 text-[15px]" onClick={runSample}>Open the UniBank demo <ArrowRight className="h-4 w-4" /></button>
               <span className="text-[13px] text-slate-400">31 files, 5 languages. Runs in your browser, no sign-up.</span>
             </div>
 
-            <div className="mt-10 border-t border-rule pt-5">
+            <div data-hero="fade" className="mt-10 border-t border-rule pt-5">
               <div className="text-[13px] font-medium text-slate-300">Or map your own code</div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div
@@ -203,11 +236,11 @@ export default function Landing() {
           </div>
 
           <figure className="relative">
-            <div className="border border-rule bg-ink-950 p-1.5 shadow-float">
-              <img src="/shots/hero.jpg" alt="CodeAtlas showing the impact of changing LoanService.calcInterest: 33 places may break across Java, DB2, the COBOL batch and its JCL job" className="block w-full" width={1336} height={900} />
+            <div data-hero="sheet" className="overflow-hidden rounded-lg border border-rule bg-ink-950 p-1.5 shadow-float">
+              <img data-hero="shot" src={`${shots}hero.jpg`} alt="CodeAtlas showing the impact of changing LoanService.calcInterest: 33 places may break across Java, DB2, the COBOL batch and its JCL job" className="block w-full rounded" width={1336} height={900} />
             </div>
             {/* engineering-drawing title block */}
-            <figcaption className="absolute -bottom-6 right-4 grid grid-cols-[auto_auto_auto] border border-rule bg-ink-850 text-[12px] shadow-panel">
+            <figcaption data-hero="caption" className="absolute -bottom-6 right-4 grid grid-cols-[auto_auto_auto] rounded-md border border-rule bg-ink-800 text-[12px] shadow-float">
               <div className="border-r border-rule px-3 py-1.5"><div className="text-[11px] text-slate-500">Sheet</div><div className="font-medium text-slate-100">UniBank Core</div></div>
               <div className="border-r border-rule px-3 py-1.5"><div className="text-[11px] text-slate-500">Subject</div><div className="font-medium text-slate-100">Impact of calcInterest</div></div>
               <div className="px-3 py-1.5"><div className="text-[11px] text-slate-500">Risk</div><div className="font-medium text-breach">100 of 100</div></div>
@@ -224,12 +257,12 @@ export default function Landing() {
           <div className="mt-12 space-y-16">
             {QUESTIONS.map((x, i) => (
               <div key={x.q} className={`grid items-center gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] ${i % 2 ? 'lg:[&>*:first-child]:order-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]' : ''}`}>
-                <div>
+                <div data-reveal-text>
                   <h3 className="font-display text-[24px] font-semibold leading-snug text-white">{x.q}</h3>
                   <p className="mt-3 text-[15.5px] leading-relaxed text-slate-300">{x.a}</p>
                 </div>
-                <div className="border border-rule bg-ink-950 p-1">
-                  <img src={x.img} alt="" loading="lazy" className="block w-full" width={1336} height={900} />
+                <div data-reveal className="overflow-hidden rounded-lg border border-rule bg-ink-950 p-1">
+                  <img src={x.img.replace('/shots/', shots)} alt="" loading="lazy" className="block w-full" width={1336} height={900} />
                 </div>
               </div>
             ))}
@@ -335,6 +368,6 @@ export default function Landing() {
 
 function MarkCell({ m, strong }: { m: Mark; strong?: boolean }) {
   if (m === 'yes') return <span className={`inline-flex items-center gap-1.5 ${strong ? 'font-medium text-cyan-200' : 'text-slate-200'}`}><Check className="h-4 w-4" /> Yes</span>
-  if (m === 'part') return <span className="inline-flex items-center gap-1.5 text-slate-400"><span className="inline-block h-2 w-2 rounded-full border border-slate-400" style={{ background: 'linear-gradient(90deg,#8DA4BF 50%,transparent 50%)' }} /> Partly</span>
+  if (m === 'part') return <span className="inline-flex items-center gap-1.5 text-slate-400"><span className="inline-block h-2 w-2 rounded-full border border-slate-400" style={{ background: 'linear-gradient(90deg,rgb(var(--c-slate-400)) 50%,transparent 50%)' }} /> Partly</span>
   return <span className="inline-flex items-center gap-1.5 text-slate-500"><Minus className="h-4 w-4" /> No</span>
 }

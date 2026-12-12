@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
+import { TONE } from '../lib/colors'
 
 /** Inspector panel frame: a title row, then a scrolling body divided by rules. */
 export function Panel({ title, sub, actions, children }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) {
@@ -42,7 +43,7 @@ export function Figure({ value, label, tone }: { value: ReactNode; label: string
 
 /** 0-100 bar. Colour encodes the band, the number is always printed beside it. */
 export function Meter({ value, width = 64 }: { value: number; width?: number }) {
-  const tone = value >= 75 ? '#4ED19A' : value >= 55 ? '#FFB547' : '#FF6B5E'
+  const tone = value >= 75 ? TONE.ok : value >= 55 ? TONE.warn : TONE.bad
   return (
     <span className="inline-flex items-center gap-2">
       <span className="relative h-1.5 overflow-hidden rounded-full bg-ink-600" style={{ width }}>

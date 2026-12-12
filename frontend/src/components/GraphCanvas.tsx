@@ -5,7 +5,8 @@ import dagre from 'cytoscape-dagre'
 import svg from 'cytoscape-svg'
 import type { CodeGraph } from '../lib/engine/graph'
 import type { View } from '../lib/types'
-import { EDGE_COLORS, langName, nodeColor } from '../lib/colors'
+import { EDGE_COLORS, IMPACT, MAP, langName, nodeColor } from '../lib/colors'
+import { useTheme } from '../lib/theme'
 import { kindWord } from './ui'
 import { Minimap } from './Minimap'
 
@@ -62,21 +63,22 @@ const fs = (base: number) => (ele: cytoscape.NodeSingular) => {
   return Math.round(base * labelBoost * k * 10) / 10
 }
 const boostFor = (zoom: number) => Math.min(3, Math.max(1, 0.9 / zoom))
-const STYLE: cytoscape.Stylesheet[] = [
+// Built from the active palette (lib/colors), rebuilt when the theme changes.
+const buildStyle = (): cytoscape.Stylesheet[] => [
   {
     selector: 'node',
     style: {
       'background-color': 'data(color)',
-      'background-opacity': 0.9,
+      'background-opacity': MAP.fillOpacity,
       label: 'data(label)',
-      color: '#DCE5F0',
+      color: MAP.label,
       'font-family': FONT,
       'font-size': fs(12),
       'font-weight': 500,
       'text-valign': 'bottom',
       'text-halign': 'center',
       'text-margin-y': 6,
-      'text-outline-color': '#0E1D31',
+      'text-outline-color': MAP.halo,
       'text-outline-width': 3,
       'text-outline-opacity': 1,
       'text-wrap': 'ellipsis',
@@ -105,14 +107,14 @@ const STYLE: cytoscape.Stylesheet[] = [
   { selector: 'node[kind="function"]', style: { shape: 'ellipse' } },
   { selector: 'node[kind="paragraph"]', style: { shape: 'hexagon' } },
   { selector: 'node[kind="api"]', style: { shape: 'round-tag', 'font-size': fs(11) } as unknown as cytoscape.Css.Node },
-  { selector: 'node[kind="module"]', style: { shape: 'round-rectangle', 'font-size': fs(13), 'font-weight': 600, color: '#EAF0F7', 'underlay-shape': 'round-rectangle' } as cytoscape.Css.Node },
-  { selector: 'node[kind="system"]', style: { shape: 'round-octagon', 'font-size': fs(14), 'font-weight': 600, color: '#F5F8FC' } as cytoscape.Css.Node },
+  { selector: 'node[kind="module"]', style: { shape: 'round-rectangle', 'font-size': fs(13), 'font-weight': 600, color: MAP.strong, 'underlay-shape': 'round-rectangle' } as cytoscape.Css.Node },
+  { selector: 'node[kind="system"]', style: { shape: 'round-octagon', 'font-size': fs(14), 'font-weight': 600, color: MAP.strong } as cytoscape.Css.Node },
   {
     selector: ':parent',
     style: {
       shape: 'round-rectangle',
       'background-color': 'data(color)',
-      'background-opacity': 0.06,
+      'background-opacity': MAP.groupOpacity,
       'border-color': 'data(color)',
       'border-opacity': 0.5,
       'border-width': 1,
@@ -133,17 +135,17 @@ const STYLE: cytoscape.Stylesheet[] = [
     } as cytoscape.Css.Node,
   },
   { selector: 'node.context', style: { opacity: 0.6, 'border-style': 'dashed' } },
-  { selector: 'node.sel', style: { 'border-width': 3, 'border-color': '#5FB4FF', 'underlay-color': '#5FB4FF', 'underlay-opacity': 0.25, 'underlay-padding': 8, color: '#FFFFFF' } as cytoscape.Css.Node },
-  { selector: 'node.nbr', style: { 'border-color': '#9CD0FF', 'border-width': 2 } },
-  { selector: 'node.origin', style: { 'border-width': 4, 'border-color': '#5FB4FF', 'underlay-color': '#5FB4FF', 'underlay-opacity': 0.35, 'underlay-padding': 10, color: '#fff', 'font-weight': 600 } as cytoscape.Css.Node },
-  { selector: 'node.up', style: { 'border-width': 3, 'border-color': '#FF6B5E', 'underlay-color': '#FF6B5E', 'underlay-opacity': 0.22, color: '#FFD3CE' } as cytoscape.Css.Node },
-  { selector: 'node.down', style: { 'border-width': 3, 'border-color': '#FFB547', 'underlay-color': '#FFB547', 'underlay-opacity': 0.2, color: '#FFE3B8' } as cytoscape.Css.Node },
-  { selector: 'node.hl', style: { 'border-width': 3, 'border-color': '#B49BFF', 'underlay-color': '#B49BFF', 'underlay-opacity': 0.28, color: '#EDE7FF' } as cytoscape.Css.Node },
+  { selector: 'node.sel', style: { 'border-width': 3, 'border-color': IMPACT.origin, 'underlay-color': IMPACT.origin, 'underlay-opacity': 0.25, 'underlay-padding': 8, color: MAP.selText } as cytoscape.Css.Node },
+  { selector: 'node.nbr', style: { 'border-color': MAP.nbr, 'border-width': 2 } },
+  { selector: 'node.origin', style: { 'border-width': 4, 'border-color': IMPACT.origin, 'underlay-color': IMPACT.origin, 'underlay-opacity': 0.35, 'underlay-padding': 10, color: MAP.selText, 'font-weight': 600 } as cytoscape.Css.Node },
+  { selector: 'node.up', style: { 'border-width': 3, 'border-color': IMPACT.up, 'underlay-color': IMPACT.up, 'underlay-opacity': 0.22, color: MAP.upText } as cytoscape.Css.Node },
+  { selector: 'node.down', style: { 'border-width': 3, 'border-color': IMPACT.down, 'underlay-color': IMPACT.down, 'underlay-opacity': 0.2, color: MAP.downText } as cytoscape.Css.Node },
+  { selector: 'node.hl', style: { 'border-width': 3, 'border-color': IMPACT.hl, 'underlay-color': IMPACT.hl, 'underlay-opacity': 0.28, color: MAP.hlText } as cytoscape.Css.Node },
   { selector: 'node.pulse', style: { 'underlay-opacity': 0.5, 'underlay-padding': 14 } as cytoscape.Css.Node },
   { selector: 'node.faded', style: { opacity: 0.16 } },
   { selector: 'node.nolabel', style: { 'text-opacity': 0 } },
   { selector: ':parent.sel, :parent.hl, :parent.up, :parent.down, :parent.origin', style: { 'underlay-opacity': 0, 'border-width': 1.5, 'background-opacity': 0.1 } as cytoscape.Css.Node },
-  { selector: ':parent.sel', style: { 'border-color': '#5FB4FF' } },
+  { selector: ':parent.sel', style: { 'border-color': IMPACT.origin } },
   { selector: ':parent.faded', style: { opacity: 0.4 } },
   {
     selector: 'edge',
@@ -158,8 +160,8 @@ const STYLE: cytoscape.Stylesheet[] = [
       'font-family': FONT,
       'font-size': 10,
       'font-weight': 600,
-      color: '#EAF0F7',
-      'text-background-color': '#13243B',
+      color: MAP.edgeLabel,
+      'text-background-color': MAP.edgeLabelBg,
       'text-background-opacity': 1,
       'text-background-padding': '2px',
       'text-background-shape': 'roundrectangle',
@@ -170,13 +172,13 @@ const STYLE: cytoscape.Stylesheet[] = [
   { selector: 'edge[conf < 1]', style: { 'line-style': 'dashed', 'line-dash-pattern': [4, 4], opacity: 0.35 } as cytoscape.Css.Edge },
   { selector: 'edge[kind="reads"]', style: { 'line-style': 'dashed', 'line-dash-pattern': [6, 3] } as cytoscape.Css.Edge },
   { selector: 'edge[kind="imports"]', style: { 'line-style': 'dotted' } },
-  { selector: 'edge.sel-edge', style: { opacity: 1, 'line-color': '#5FB4FF', 'target-arrow-color': '#5FB4FF', width: 2.4, 'z-index': 9, label: 'data(ops)' } as cytoscape.Css.Edge },
+  { selector: 'edge.sel-edge', style: { opacity: 1, 'line-color': IMPACT.origin, 'target-arrow-color': IMPACT.origin, width: 2.4, 'z-index': 9, label: 'data(ops)' } as cytoscape.Css.Edge },
   { selector: 'edge.faded', style: { opacity: 0.06 } },
   { selector: 'edge.flow', style: { opacity: 1, 'line-style': 'dashed', 'line-dash-pattern': [8, 5], width: 2.8, 'z-index': 10 } as cytoscape.Css.Edge },
-  { selector: 'edge.flow-up', style: { 'line-color': '#FF6B5E', 'target-arrow-color': '#FF6B5E' } },
-  { selector: 'edge.flow-down', style: { 'line-color': '#FFB547', 'target-arrow-color': '#FFB547', label: 'data(ops)' } },
-  { selector: 'edge.flow-data', style: { 'line-color': '#4ED19A', 'target-arrow-color': '#4ED19A', label: 'data(ops)' } },
-  { selector: 'edge.hl', style: { opacity: 1, 'line-color': '#B49BFF', 'target-arrow-color': '#B49BFF', width: 2.6, 'line-style': 'dashed', 'line-dash-pattern': [8, 5] } as cytoscape.Css.Edge },
+  { selector: 'edge.flow-up', style: { 'line-color': IMPACT.up, 'target-arrow-color': IMPACT.up } },
+  { selector: 'edge.flow-down', style: { 'line-color': IMPACT.down, 'target-arrow-color': IMPACT.down, label: 'data(ops)' } },
+  { selector: 'edge.flow-data', style: { 'line-color': IMPACT.data, 'target-arrow-color': IMPACT.data, label: 'data(ops)' } },
+  { selector: 'edge.hl', style: { opacity: 1, 'line-color': IMPACT.hl, 'target-arrow-color': IMPACT.hl, width: 2.6, 'line-style': 'dashed', 'line-dash-pattern': [8, 5] } as cytoscape.Css.Edge },
 ]
 
 const PRIORITY: [string, number][] = [['origin', 100], ['sel', 90], ['hl', 60], ['up', 55], ['down', 50], ['nbr', 40]]
@@ -286,9 +288,10 @@ function fitView(cy: Core, eles: cytoscape.Collection, padding: number, duration
   cy.animate({ zoom: z, pan }, { duration, easing: 'ease-out-cubic' })
 }
 
-function lighten(hex: string) {
+/** Node border: lighter than the fill on the dark ground, darker on the light one. */
+function edgeOf(hex: string) {
   const n = parseInt(hex.slice(1), 16)
-  const f = (c: number) => Math.min(255, Math.round(c + (255 - c) * 0.45))
+  const f = MAP.borderMix === 'lighten' ? (c: number) => Math.min(255, Math.round(c + (255 - c) * 0.45)) : (c: number) => Math.round(c * 0.72)
   return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`
 }
 
@@ -327,13 +330,14 @@ export function GraphCanvas(p: Props) {
   props.current = p
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
   const [cyState, setCyState] = useState<Core | null>(null)
+  const theme = useTheme()
 
   // init once
   useEffect(() => {
     register()
     const cy = cytoscape({
       container: ref.current!,
-      style: STYLE,
+      style: buildStyle(),
       minZoom: 0.12,
       maxZoom: 3.5,
       boxSelectionEnabled: false,
@@ -400,8 +404,8 @@ export function GraphCanvas(p: Props) {
     props.current.onReady({
       fit: () => fitView(cy, cy.elements(), 50),
       zoom: (f) => cy.animate({ zoom: { level: cy.zoom() * f, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 220 }),
-      png: () => cy.png({ full: true, scale: 2, bg: '#0E1D31', output: 'blob-promise' }) as unknown as Promise<Blob>,
-      svg: () => (cy as unknown as { svg: (o: object) => string }).svg({ full: true, scale: 1, bg: '#0E1D31' }),
+      png: () => cy.png({ full: true, scale: 2, bg: MAP.ground, output: 'blob-promise' }) as unknown as Promise<Blob>,
+      svg: () => (cy as unknown as { svg: (o: object) => string }).svg({ full: true, scale: 1, bg: MAP.ground }),
       center: (id) => {
         if (cy.destroyed()) return
         const n = cy.getElementById(id)
@@ -443,7 +447,7 @@ export function GraphCanvas(p: Props) {
           kind: n.kind,
           language: n.language,
           color,
-          border: lighten(color),
+          border: edgeOf(color),
           size,
           imp: n.compound ? 1.25 : Math.min(1.45, 0.86 + 0.13 * Math.sqrt(inW.get(n.id) ?? 0) + (n.kind === 'module' || n.kind === 'table' ? 0.12 : 0)),
           hsize: dataset || step ? size * 0.7 : size * 0.82,
@@ -465,7 +469,7 @@ export function GraphCanvas(p: Props) {
           target: e.target,
           kind: e.kind,
           conf: e.confidence,
-          color: EDGE_COLORS[e.kind] ?? '#7F97B4',
+          color: EDGE_COLORS[e.kind] ?? EDGE_COLORS.calls,
           ops: e.ops ?? '',
           width: Math.min(5, 1 + Math.log2(1 + (e.weight || 1)) * 0.7),
         },
@@ -499,6 +503,22 @@ export function GraphCanvas(p: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.view, p.layout])
+
+  // theme switch: new stylesheet, and node / edge colours from the new palette
+  const firstTheme = useRef(true)
+  useEffect(() => {
+    const cy = cyRef.current
+    if (!cy) return
+    if (firstTheme.current) { firstTheme.current = false; return }
+    cy.batch(() => {
+      cy.nodes().forEach((n) => {
+        const c = nodeColor(n.data('kind'), n.data('language'), n.data('dataset') ? ['dataset'] : [])
+        n.data({ color: c, border: edgeOf(c) })
+      })
+      cy.edges().forEach((e) => { e.data('color', EDGE_COLORS[e.data('kind')] ?? EDGE_COLORS.calls) })
+    })
+    cy.style(buildStyle())
+  }, [theme])
 
   // state classes (impact / highlight / selection)
   useEffect(() => {

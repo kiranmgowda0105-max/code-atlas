@@ -135,7 +135,7 @@ export function Sidebar({
               </span>
             ))}
             <span className="col-span-2 flex items-center gap-2">
-              <svg width="18" height="6" aria-hidden><line x1="0" y1="3" x2="18" y2="3" stroke="#7F97B4" strokeWidth="2" strokeDasharray="3 3" /></svg>
+              <svg width="18" height="6" aria-hidden><line x1="0" y1="3" x2="18" y2="3" stroke={EDGE_COLORS.calls} strokeWidth="2" strokeDasharray="3 3" /></svg>
               Guessed link (name match only)
             </span>
             <span className="col-span-2 text-[11.5px] text-slate-500">Bigger shapes have more dependents. Double-click to open a node.</span>
@@ -157,7 +157,7 @@ function TreeRow({ node, depth, activeFile, onOpenFile, fileLang }: { node: Tree
     const lang = fileLang.get(node.file) ?? 'unknown'
     return (
       <button onClick={() => onOpenFile(node.file!)} title={node.file}
-        className={clsx('flex w-full items-center gap-1.5 py-1 pr-2 text-left text-[13px] transition', activeFile === node.file ? 'bg-cyan-400/15 text-white shadow-[inset_2px_0_0_#5FB4FF]' : 'text-slate-400 hover:bg-ink-700 hover:text-slate-200')}
+        className={clsx('flex w-full items-center gap-1.5 py-1 pr-2 text-left text-[13px] transition', activeFile === node.file ? 'bg-cyan-400/15 text-white shadow-[inset_2px_0_0_rgb(var(--c-cyan-400))]' : 'text-slate-400 hover:bg-ink-700 hover:text-slate-200')}
         style={{ paddingLeft: 12 + depth * 12 }}>
         <LangBadge language={lang} />
         <span className="truncate">{node.name}</span>

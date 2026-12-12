@@ -11,13 +11,101 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
+  --c-white: 14 17 22;
+  --c-ink-950: 238 240 243;
+  --c-ink-900: 255 255 255;
+  --c-ink-850: 244 245 247;
+  --c-ink-800: 255 255 255;
+  --c-ink-700: 238 240 243;
+  --c-ink-600: 221 225 231;
+  --c-slate-50: 14 17 22;
+  --c-slate-100: 22 26 32;
+  --c-slate-200: 38 44 53;
+  --c-slate-300: 62 70 81;
+  --c-slate-400: 94 103 117;
+  --c-slate-500: 104 113 128;
+  --c-slate-600: 162 169 180;
+  --c-slate-700: 194 199 207;
+  --c-slate-800: 217 221 227;
+  --c-slate-900: 236 238 241;
+  --c-cyan-200: 27 74 153;
+  --c-cyan-300: 34 87 180;
+  --c-cyan-400: 47 107 214;
+  --c-cyan-500: 74 128 222;
+  --c-cyan-600: 107 151 229;
+  --c-violet-200: 69 41 154;
+  --c-violet-300: 86 54 182;
+  --c-violet-400: 108 75 211;
+  --c-violet-500: 129 102 221;
+  --c-violet-600: 156 136 230;
+  --c-signal: 161 95 0;
+  --c-signal-soft: 138 82 0;
+  --c-breach: 211 63 49;
+  --c-breach-soft: 168 41 29;
+  --c-ok: 24 134 90;
+  --c-rule: 226 229 234;
+  --c-paper: 22 26 32;
+  --c-on-accent: 255 255 255;
+  --c-lang-java: 212 107 23;
+  --c-lang-cobol: 61 111 217;
+  --c-lang-python: 168 136 18;
+  --c-lang-sql: 28 154 103;
+  --c-lang-api: 204 74 142;
+  --c-lang-jcl: 138 91 212;
+  --shadow-panel: none;
+  --shadow-float: 0 0 0 1px rgb(16 24 40 / 0.06), 0 12px 32px -12px rgb(16 24 40 / 0.18);
+  --scroll-thumb: rgb(16 24 40 / 0.16);
+  --selection: rgb(47 107 214 / 0.18);
+}
+
+.dark {
   color-scheme: dark;
-  --ink: #0d1a2b;
-  --sheet: #13243b;
-  --rule: #294566;
-  --paper: #e8eff7;
-  --survey: #5fb4ff;
-  --signal: #ffb547;
+  --c-white: 255 255 255;
+  --c-ink-950: 10 20 34;
+  --c-ink-900: 13 26 43;
+  --c-ink-850: 16 32 52;
+  --c-ink-800: 19 36 59;
+  --c-ink-700: 26 48 80;
+  --c-ink-600: 41 69 102;
+  --c-slate-50: 245 248 252;
+  --c-slate-100: 234 240 247;
+  --c-slate-200: 220 229 240;
+  --c-slate-300: 188 202 220;
+  --c-slate-400: 141 164 191;
+  --c-slate-500: 110 135 164;
+  --c-slate-600: 80 104 132;
+  --c-slate-700: 58 81 112;
+  --c-slate-800: 38 60 88;
+  --c-slate-900: 23 42 66;
+  --c-cyan-200: 198 227 255;
+  --c-cyan-300: 156 208 255;
+  --c-cyan-400: 95 180 255;
+  --c-cyan-500: 62 155 239;
+  --c-cyan-600: 42 127 209;
+  --c-violet-200: 226 216 255;
+  --c-violet-300: 205 187 255;
+  --c-violet-400: 180 155 255;
+  --c-violet-500: 154 124 245;
+  --c-violet-600: 126 95 224;
+  --c-signal: 255 181 71;
+  --c-signal-soft: 255 217 154;
+  --c-breach: 255 107 94;
+  --c-breach-soft: 255 176 168;
+  --c-ok: 78 209 154;
+  --c-rule: 41 69 102;
+  --c-paper: 232 239 247;
+  --c-on-accent: 10 20 34;
+  --c-lang-java: 245 158 66;
+  --c-lang-cobol: 122 167 255;
+  --c-lang-python: 233 210 90;
+  --c-lang-sql: 78 209 154;
+  --c-lang-api: 240 122 184;
+  --c-lang-jcl: 196 155 255;
+  --shadow-panel: 0 1px 0 0 rgba(188, 202, 220, 0.05) inset, 0 12px 32px -16px rgba(3, 8, 16, 0.7);
+  --shadow-float: 0 0 0 1px rgba(41, 69, 102, 0.9), 0 16px 40px -12px rgba(3, 8, 16, 0.75);
+  --scroll-thumb: rgba(141, 164, 191, 0.25);
+  --selection: rgba(95, 180, 255, 0.3);
 }
 
 html,
@@ -32,24 +120,24 @@ body {
 }
 
 ::selection {
-  background: rgba(95, 180, 255, 0.3);
+  background: var(--selection);
 }
 
 :focus-visible {
-  outline: 2px solid var(--survey);
+  outline: 2px solid rgb(var(--c-cyan-400));
   outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(141, 164, 191, 0.3) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(141, 164, 191, 0.25);
+  background: var(--scroll-thumb);
   border-radius: 8px;
 }
 
@@ -62,8 +150,15 @@ body {
   }
 }
 
-/* Blueprint paper: a fine 16px grid with a heavier rule every 80px. */
+/* Map ground. Light: drafting film, a fine dot grid. Dark: blueprint paper, a 16px grid with a
+   heavier rule every 80px. */
 .blueprint {
+  background-color: #f5f6f8;
+  background-image: radial-gradient(rgb(22 26 32 / 0.13) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+  background-position: -10px -10px;
+}
+.dark .blueprint {
   background-color: #0e1d31;
   background-image:
     linear-gradient(rgba(95, 180, 255, 0.075) 1px, transparent 1px),
@@ -89,7 +184,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors duration-150 select-none disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70;
   }
   .btn-primary {
-    @apply btn bg-cyan-400 text-ink-950 hover:bg-cyan-300;
+    @apply btn bg-cyan-400 text-on-accent hover:bg-cyan-500;
   }
   .btn-ghost {
     @apply btn text-slate-300 hover:text-white hover:bg-ink-700;
@@ -179,15 +274,15 @@ body {
 
 /* Monaco highlight decorations */
 .ca-line-highlight {
-  background: rgba(95, 180, 255, 0.1);
-  border-left: 2px solid rgba(95, 180, 255, 0.85);
+  background: rgb(var(--c-cyan-400) / 0.1);
+  border-left: 2px solid rgb(var(--c-cyan-400) / 0.85);
 }
 .ca-line-glyph {
-  background: #5fb4ff;
+  background: rgb(var(--c-cyan-400));
   width: 3px !important;
   margin-left: 4px;
   border-radius: 2px;
 }
 .ca-line-target {
-  background: rgba(255, 181, 71, 0.16);
+  background: rgb(var(--c-signal) / 0.16);
 }

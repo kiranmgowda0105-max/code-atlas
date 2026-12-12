@@ -1,24 +1,29 @@
 /** @type {import('tailwindcss').Config} */
-// Blueprint identity: Prussian-ink surfaces, cyanotype-white text, one survey-blue
-// accent, sodium-amber for impact. Palette names are kept (ink / slate / cyan) so
-// every component picks the identity up from here.
+// Two themes from one set of class names. Light (default): white sheets, graphite text, one
+// ink-blue accent. Dark: the Prussian-ink blueprint. Token names come from the dark theme, so in
+// light the slate scale runs the other way (slate-100 is the darkest text). Values: src/index.css.
+const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`
+const scale = (name, steps) => Object.fromEntries(steps.map((s) => [s, v(`${name}-${s}`)]))
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Every colour is a CSS variable of RGB channels (see index.css), so the same classes
+      // render the light theme (default) and the dark blueprint theme.
       colors: {
-        ink: { 950: '#0A1422', 900: '#0D1A2B', 850: '#102034', 800: '#13243B', 700: '#1A3050', 600: '#294566' },
-        slate: {
-          50: '#F5F8FC', 100: '#EAF0F7', 200: '#DCE5F0', 300: '#BCCADC', 400: '#8DA4BF',
-          500: '#6E87A4', 600: '#506884', 700: '#3A5170', 800: '#263C58', 900: '#172A42',
-        },
-        cyan: { 200: '#C6E3FF', 300: '#9CD0FF', 400: '#5FB4FF', 500: '#3E9BEF', 600: '#2A7FD1' },
-        violet: { 200: '#E2D8FF', 300: '#CDBBFF', 400: '#B49BFF', 500: '#9A7CF5', 600: '#7E5FE0' },
-        signal: '#FFB547',
-        breach: '#FF6B5E',
-        rule: '#294566',
-        paper: '#E8EFF7',
-        lang: { java: '#F59E42', cobol: '#7AA7FF', python: '#E9D25A', sql: '#4ED19A', api: '#F07AB8', jcl: '#C49BFF' },
+        white: v('white'),
+        ink: scale('ink', [950, 900, 850, 800, 700, 600]),
+        slate: scale('slate', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        cyan: scale('cyan', [200, 300, 400, 500, 600]),
+        violet: scale('violet', [200, 300, 400, 500, 600]),
+        signal: { DEFAULT: v('signal'), soft: v('signal-soft') },
+        breach: { DEFAULT: v('breach'), soft: v('breach-soft') },
+        ok: v('ok'),
+        rule: v('rule'),
+        paper: v('paper'),
+        'on-accent': v('on-accent'),
+        lang: Object.fromEntries(['java', 'cobol', 'python', 'sql', 'api', 'jcl'].map((k) => [k, v(`lang-${k}`)])),
       },
       fontFamily: {
         sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -26,10 +31,10 @@ export default {
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        panel: '0 1px 0 0 rgba(188,202,220,.05) inset, 0 12px 32px -16px rgba(3,8,16,.7)',
-        float: '0 0 0 1px rgba(41,69,102,.9), 0 16px 40px -12px rgba(3,8,16,.75)',
-        glow: '0 0 0 1px rgba(95,180,255,.45)',
-        violet: '0 0 0 1px rgba(180,155,255,.45)',
+        panel: 'var(--shadow-panel)',
+        float: 'var(--shadow-float)',
+        glow: '0 0 0 1px rgb(var(--c-cyan-400) / .45)',
+        violet: '0 0 0 1px rgb(var(--c-violet-400) / .45)',
       },
       keyframes: {
         shimmer: { '0%': { backgroundPosition: '-400px 0' }, '100%': { backgroundPosition: '400px 0' } },

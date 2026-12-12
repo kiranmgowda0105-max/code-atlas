@@ -15,7 +15,80 @@ touch. The interface borrows from a surveyor's blueprint:
 - one survey blue marks what you are looking at
 - amber and red are kept for impact, the only thing that should shout
 
-The rest stays quiet: flat sheets divided by rules, sentence-case text, no glow, no gradients.
+The rest stays quiet: flat sheets divided by rules, sentence-case text, no glow, no gradients. This is the dark
+theme; the light theme (the default, below) keeps the same ideas on drafting film instead of blueprint paper.
+
+## Themes
+
+There are two themes. **Light is the default**; dark is the original blueprint. The switch (sun/moon) sits in the
+top bar and the landing page header, `T` toggles it in the workspace, and the choice is kept in `localStorage`.
+
+Light is drawn like a technical drawing on drafting film, kept as plain as the quiet light tools people already
+use (Linear, Figma, Things):
+
+- white sheets and top bar; the map sits on a light grey ground (`#F5F6F8`) with a fine dot grid, so the drawing
+  area reads as a separate surface without a border
+- graphite text in three steps (primary, secondary, hint), never pure black
+- one ink-blue accent (`#2F6BD6`) for selection, focus and the primary button
+- one hairline weight (`#E2E5EA`) for every border; no shadows on panels, one soft shadow on things that float
+  (menus, the palette, the hover card)
+- data colours darkened so they hold up on white (Python yellow becomes ochre, SQL green becomes jade)
+
+Both themes come from the same classes. Every colour token is a CSS variable holding RGB channels
+(`--c-ink-800: 255 255 255`), and Tailwind reads it as `rgb(var(--c-ink-800) / <alpha-value>)`, so `bg-ink-800`,
+`text-slate-300` and `border-rule/70` work in both. The token names come from the dark theme: in light, the `ink`
+steps are the light surfaces and the `slate` scale runs the other way (`slate-100` is the darkest text). Code that
+draws on a canvas (the map, the minimap, Monaco, the risk gauge) reads the active palette from
+`frontend/src/lib/colors.ts` and redraws when the theme changes.
+
+### Light palette
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `ink-950` | `#EEF0F3` | `#0A1422` | Behind modals, code wells |
+| `ink-900` | `#FFFFFF` | `#0D1A2B` | App background, top bar |
+| `ink-850` | `#F4F5F7` | `#102034` | Chips, kbd, inset wells |
+| `ink-800` | `#FFFFFF` | `#13243B` | Sheets (panels, menus, cards) |
+| `ink-700` | `#EEF0F3` | `#1A3050` | Hover fill |
+| `rule` | `#E2E5EA` | `#294566` | Every border and divider |
+| map ground | `#F5F6F8` + dots | `#0E1D31` + grid | The map canvas only (`.blueprint`) |
+| `slate-100` | `#161A20` | `#EAF0F7` | Primary text |
+| `slate-300` | `#3E4651` | `#BCCADC` | Body text |
+| `slate-400` | `#5E6775` | `#8DA4BF` | Secondary text, meta |
+| `slate-500` | `#687180` | `#6E87A4` | Hints, placeholders, units |
+| `cyan-400` | `#2F6BD6` | `#5FB4FF` | The accent |
+| `signal` | `#A15F00` | `#FFB547` | Downstream impact, warnings |
+| `breach` | `#D33F31` | `#FF6B5E` | Upstream impact, errors |
+| `violet-400` | `#6C4BD3` | `#B49BFF` | Highlights |
+
+Language colours in light: Java `#D46B17`, COBOL `#3D6FD9`, Python `#A88812`, SQL `#1C9A67`, API `#CC4A8E`,
+JCL `#8A5BD4`. On the map, light-theme nodes get a border darker than their fill (dark theme: lighter).
+Small-text tokens all pass WCAG AA on white; the measured table is in [INSPECTION.md](INSPECTION.md#round-3-light-theme-logo-and-motion).
+
+## Logo
+
+A folded map sheet (three panels) with one route crossing it from station to station; the last station is filled
+with the accent, "you are here". It is drawn in `currentColor` with the accent from the theme, so one component
+(`LogoMark` in `components/Logo.tsx`) works on both themes and at 16px. The favicon and the README banner use the
+same geometry. Don't recolour the mark, add a gradient, or put it in a coloured tile in the app.
+
+## Motion
+
+Motion is used for a few moments that orient the user, built with GSAP (`lib/motion.ts`). Panel changes and menus
+keep their small framer-motion transitions.
+
+| Moment | What moves | Length |
+|---|---|---|
+| Logo | The sheet unfolds, the route is drawn from the first station to the last, the stations land in turn. On the landing header at load; again when you hover the logo | 1.4s |
+| Landing hero | The headline rises word by word from behind its baseline, the copy follows, the product sheet unrolls left to right and its title block settles on it | 1.6s, once |
+| Landing screens | Each of the five product screens unrolls downward as it scrolls into view, its text follows | 0.9s, once each |
+| Workspace open | Top bar drops in, the side panels slide in from their edges, the map fades up, then the map overlays | under 1s |
+| Loading | The logo's route is surveyed over and over, with a thin progress sweep | loops until ready |
+
+Rules: easing is `power3.out` (things arrive and settle; nothing bounces except the logo's stations). Nothing
+loops except the loader. Never animate something the user is waiting to use: the workspace sequence finishes
+before the layout does. Every timeline is registered inside `gsap.matchMedia('(prefers-reduced-motion:
+no-preference)')`, so with reduced motion nothing moves and everything is there from the first frame.
 
 ## Colour
 
@@ -127,8 +200,9 @@ Controls in `index.css`:
 | `.kbd` | Keyboard hints |
 | `.input` | Text inputs |
 
-Every interactive element shows the cyan focus ring on keyboard focus (`focus-visible`). Motion is limited to
-things the user caused (panel open, tour card, camera move), and `prefers-reduced-motion` turns it off.
+Every interactive element shows the accent focus ring on keyboard focus (`focus-visible`). Beyond the load moments
+listed under [Motion](#motion), motion is limited to things the user caused (panel open, tour card, camera move),
+and `prefers-reduced-motion` turns it off.
 
 ## The map
 
@@ -211,6 +285,8 @@ The selected node and the impact origin are always labelled.
 | Put the number first, the label under it, in sentence case | "TOTAL NODES: 175" |
 | Name a count: "33 may break", "3 tables" | "33 · 3 · 15" |
 | Use mono for code, paths and table names | Use mono for labels, counts or meta |
-| Keep cyan for "you are here" | Add a second accent colour |
+| Keep the accent (cyan in dark, ink blue in light) for "you are here" | Add a second accent colour |
+| Use a token class (`text-slate-400`, `bg-ink-800`) so both themes work | Write a hex colour in a component |
+| Add a drawn colour to both palettes in `lib/colors.ts` | Hard-code a colour in a Cytoscape style or a canvas |
 | Use red and amber only for impact and errors | Use red for a "delete" icon that isn't dangerous |
 | Tell the user what to do in empty states | "No data" |

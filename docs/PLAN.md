@@ -107,6 +107,29 @@ Status: `[x]` done, `[ ]` to do. Updated as work lands.
 - [x] Landing page rebuilt on the new identity: a real product picture in the hero, the incumbent-tool comparison, no fake stats band.
 - [x] Guided demo tour: a step-through of the video scenarios inside the app, so a recording follows a fixed path.
 
+### Light theme (round 3)
+
+The dark blueprint read as heavy on a projector and in a video. Light becomes the default; dark stays one click
+away. Inspiration: technical drawing on drafting film, and the quiet light UIs of Linear, Figma and Things: white
+sheets, a grey canvas, hairline rules, one blue, nothing that doesn't carry information. Full spec in
+[UI.md](UI.md#themes).
+
+- [x] Colour tokens become CSS variables (`rgb(var(--c-…) / alpha)`), so one set of Tailwind classes renders both
+      themes. Dark keeps today's values exactly.
+- [x] Light palette: white sheets, `#F5F6F8` map ground with a fine dot grid instead of the blueprint grid,
+      graphite text, one ink-blue accent (`#2F6BD6`), darker data colours that hold up on white.
+- [x] Theme switch (sun/moon) in the top bar and on the landing page, remembered in `localStorage`, no flash on
+      load. `T` toggles it in the workspace.
+- [x] Map, minimap, Monaco and SVG gauges read their colours from the active theme and redraw on switch.
+- [x] Quieter chrome in light: no panel shadows, borders at one hairline weight, rounded overlays.
+- [x] Re-shoot the screens in light (`docs/screenshots/light/`) and dark (`after/`), landing assets per theme,
+      README in light.
+- [x] Inspection round 3 in [INSPECTION.md](INSPECTION.md): contrast of text and data colours on white (two tokens
+      darkened).
+- [x] A proper logo: a folded map with a route through three stations; favicon and README banner redrawn.
+- [x] GSAP motion: logo draw, landing hero load sequence, scroll reveals for the product screens, workspace
+      settle-in, animated loader. Reduced motion turns it all off.
+
 ### Verification
 
 - [x] Typecheck and production build pass. Backend tests pass.
@@ -136,3 +159,4 @@ The full shot list and voice-over are in [`VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md). T
 | 2026-12-12 | Backend: SQL C/R/U/D on edges, JCL parser and `UBNITE01.jcl`, CRUD matrix, business-rule extraction (with cross-language disagreement checks), modernization planner, three new endpoints, copilot intents for rules / CRUD / migration / JCL jobs, mirrored in the in-browser engine. 16 tests pass. | |
 | 2026-12-12 | Frontend: blueprint identity (Plex type, ink palette, grid canvas, title block), new workspace shell, Overview / Rules / Data / Plan panels, restyled Impact and Health, zoom-compensated labels, guided tour with 7 scenario steps, landing page rebuilt around real product screens and the tool comparison. Typecheck and production build pass. | [after/](screenshots/after/) |
 | 2026-12-12 | UI inspection round 2 ([INSPECTION.md](INSPECTION.md)) and UI guide ([UI.md](UI.md)). Map: labels decluttered and readable at every level (class 5.7px → 10.8px, function 4.0px → 9.3px on screen), group boxes no longer overlap (10–35 pairs → 0), no more node pile-ups after impact, overlay-aware fit. Esc, loading overlay, palette and meta-text fixes. | [inspection/](screenshots/inspection/) |
+| 2026-12-12 | Light theme by default with a dark switch (`T`, sun/moon button), new logo, favicon and README banner, GSAP load and scroll motion (off with reduced motion). Contrast measured; hint and amber tokens darkened. Both themes re-shot; landing images per theme. | [light/](screenshots/light/) |

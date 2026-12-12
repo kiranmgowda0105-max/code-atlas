@@ -96,7 +96,7 @@ export function RulesPanel({ analysis, onCite, onHighlight }: {
         <div className="flex flex-wrap gap-1">
           {['all', ...cats].map((c) => (
             <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
-              className={clsx('rounded px-2 py-0.5 text-[12px] transition', cat === c ? 'bg-cyan-400 text-ink-950' : 'text-slate-400 hover:bg-ink-700 hover:text-slate-200')}>
+              className={clsx('rounded px-2 py-0.5 text-[12px] transition', cat === c ? 'bg-cyan-400 text-on-accent' : 'text-slate-400 hover:bg-ink-700 hover:text-slate-200')}>
               {c === 'all' ? `All ${visible.length && cat === 'all' ? visible.length : ''}` : sentence(c)}
             </button>
           ))}
