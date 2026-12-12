@@ -125,7 +125,9 @@ def impact(g: CodeGraph, node_id: str, depth: int = 5) -> dict:
             continue
         if any(g.nodes[p]["kind"] == "table" for p in path):
             chains.append(path)
-    chains.sort(key=lambda c: (-sum(1 for p in c if g.nodes[p]["kind"] == "table"), len(c)))
+    # most tables crossed first; ties go to chains ending in a batch (COBOL) program, then by label
+    chains.sort(key=lambda c: (-sum(1 for p in c if g.nodes[p]["kind"] == "table"), len(c),
+                               0 if g.nodes[c[-1]].get("language") == "cobol" else 1, g.nodes[c[-1]]["label"]))
     picked: list[list[str]] = []
     for c in chains:
         sig = tuple(c)

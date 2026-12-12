@@ -90,7 +90,10 @@ export function impact(g: CodeGraph, nodeId: string, depth = 5): ImpactResult {
     if (path.some((p) => g.node(p).kind === 'table')) chains.push(path)
   }
   const tcount = (c: string[]) => c.filter((p) => g.node(p).kind === 'table').length
-  chains.sort((a, b) => tcount(b) - tcount(a) || a.length - b.length)
+  // most tables crossed first; ties go to chains ending in a batch (COBOL) program, then by label
+  const cob = (c: string[]) => (g.node(c[c.length - 1]).language === 'cobol' ? 0 : 1)
+  const end = (c: string[]) => lab(c[c.length - 1])
+  chains.sort((a, b) => tcount(b) - tcount(a) || a.length - b.length || cob(a) - cob(b) || (end(a) < end(b) ? -1 : end(a) > end(b) ? 1 : 0))
   const picked: string[][] = []
   for (const c of chains) {
     const sig = c.join('|')

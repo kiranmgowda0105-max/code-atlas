@@ -85,10 +85,28 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
     const nodes = v.nodes.filter((n) => n.compound || langOk(n.language, n.kind))
     const ids = new Set(nodes.map((n) => n.id))
     const edges = v.edges.filter((e) => ids.has(e.source) && ids.has(e.target) && filters.edgeKinds.has(e.kind) && (!filters.hideLowConfidence || e.confidence >= 1))
+    let keptNodes = nodes
+    let keptEdges = edges
+    if (mode === 'impact' && impact) {
+      // impact view: the blast radius plus one hop of (faded) context
+      const R = new Representer(g, level)
+      const hit = new Set<string>()
+      for (const x of [impact.node, ...impact.upstream.map((u) => u.id), ...impact.downstream.map((d) => d.id)]) {
+        const r = R.rep(x)
+        if (r) hit.add(r)
+      }
+      const keep = new Set(hit)
+      for (const e of edges) {
+        if (hit.has(e.source)) keep.add(e.target)
+        if (hit.has(e.target)) keep.add(e.source)
+      }
+      keptNodes = nodes.filter((n) => n.compound || keep.has(n.id))
+      keptEdges = edges.filter((e) => keep.has(e.source) && keep.has(e.target))
+    }
     // drop compound parents that lost all their children
-    const used = new Set(nodes.filter((n) => !n.compound).map((n) => n.display_parent))
-    return { ...v, nodes: nodes.filter((n) => !n.compound || used.has(n.id)), edges }
-  }, [g, level, focus, filters])
+    const used = new Set(keptNodes.filter((n) => !n.compound).map((n) => n.display_parent))
+    return { ...v, nodes: keptNodes.filter((n) => !n.compound || used.has(n.id)), edges: keptEdges }
+  }, [g, level, focus, filters, mode, impact])
 
   const rep = useMemo(() => new Representer(g, level), [g, level])
   const viewIds = useMemo(() => new Set(view.nodes.map((n) => n.id)), [view])
@@ -328,7 +346,14 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
 
   // ------------------------------------------------------------------ breadcrumb
   const crumbBase = selected ?? focus
-  const crumbs = crumbBase ? g.ancestors(crumbBase).slice().reverse() : ['sys:root']
+  const allCrumbs = crumbBase
+    ? g.ancestors(crumbBase).slice().reverse().filter((c, i, arr) => {
+        const n = g.node(c)
+        // a Java file node is redundant next to its class
+        return !(n.kind === 'file' && arr[i + 1] && g.node(arr[i + 1]).kind === 'class')
+      })
+    : ['sys:root']
+  const crumbs = allCrumbs.length > 4 ? [allCrumbs[0], ...allCrumbs.slice(-3)] : allCrumbs
 
   const visibleCount = view.nodes.filter((n) => !n.compound).length
   const langs = Object.keys(g.stats.languages)
@@ -392,9 +417,9 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
                   {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-slate-600" />}
                   <button
                     onClick={() => (i === crumbs.length - 1 && selected === c ? onTap(c) : drill(c))}
-                    className={clsx('truncate rounded px-1.5 py-0.5 hover:bg-white/[0.06]', i === crumbs.length - 1 ? 'text-white' : 'text-slate-400')}
+                    className={clsx('max-w-[150px] truncate rounded px-1.5 py-0.5 hover:bg-white/[0.06]', i === crumbs.length - 1 ? 'text-white' : 'text-slate-400')}
                   >
-                    {i === 0 ? g.name : g.displayName(c).split('.').pop() === n.label ? n.label : n.label}
+                    {i === 0 ? g.name : i === 1 && allCrumbs.length > 4 ? `… ${n.label}` : n.kind === 'file' && n.language === 'cobol' ? n.label.replace(/\.[^.]+$/, '') : n.label}
                   </button>
                 </span>
               )

@@ -54,7 +54,7 @@ const STYLE: cytoscape.Stylesheet[] = [
       label: 'data(label)',
       color: '#cbd5e1',
       'font-family': 'Inter, system-ui, sans-serif',
-      'font-size': 10,
+      'font-size': 11,
       'font-weight': 500,
       'text-valign': 'bottom',
       'text-halign': 'center',
@@ -62,7 +62,7 @@ const STYLE: cytoscape.Stylesheet[] = [
       'text-outline-color': '#04060d',
       'text-outline-width': 2.5,
       'text-outline-opacity': 0.9,
-      'min-zoomed-font-size': 7,
+      'min-zoomed-font-size': 4,
       width: 'data(size)',
       height: 'data(size)',
       'border-width': 1.5,
@@ -313,9 +313,7 @@ export function GraphCanvas(p: Props) {
       cy.elements().remove()
       cy.add(els)
     })
-    const o = origin ?? { x: cy.width() / 2, y: cy.height() / 2 }
     const center = origin ?? { x: (cy.width() / 2 - cy.pan().x) / cy.zoom(), y: (cy.height() / 2 - cy.pan().y) / cy.zoom() }
-    void o
     cy.nodes().forEach((n) => {
       if (!n.isParent()) n.position({ x: center.x + (Math.random() - 0.5) * 60, y: center.y + (Math.random() - 0.5) * 60 })
     })
@@ -326,8 +324,6 @@ export function GraphCanvas(p: Props) {
       if (cy.destroyed()) return
       cy.animate({ fit: { eles: cy.elements(), padding: 50 } }, { duration: 450, easing: 'ease-out-cubic' })
     })
-    // fit while the animation plays so the camera follows the explosion
-    setTimeout(() => !cy.destroyed() && cy.animate({ fit: { eles: cy.elements(), padding: 60 } }, { duration: 700, easing: 'ease-out-cubic' }), 60)
     try {
       lay.run()
     } catch {
@@ -374,7 +370,7 @@ export function GraphCanvas(p: Props) {
     if (!cy || !p.emphasis) return
     const t = setTimeout(() => {
       if (cy.destroyed()) return
-      const focus = cy.nodes('.up, .down, .origin, .hl').filter((n) => !n.isParent())
+      const focus = cy.nodes('.up, .down, .origin, .hl, .nbr').filter((n) => !n.isParent())
       if (focus.nonempty()) cy.animate({ fit: { eles: focus, padding: 70 } }, { duration: 650, easing: 'ease-in-out-cubic' })
     }, 950)
     return () => clearTimeout(t)
