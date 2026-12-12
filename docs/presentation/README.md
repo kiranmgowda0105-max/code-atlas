@@ -1,5 +1,7 @@
 # Round 2 presentation
 
+> **Presenting from the official template?** Use [`SCRIPT.md`](SCRIPT.md): the short script for the CODERED'26 template deck (`CodeAtlas_CR26_Round2`), with the list of slide figures to update. The deck and script below are the earlier light-style version.
+
 The deck for the CODERED'26 Round 2 video: a single Google Meet recording, 7 to 10 minutes, slides first and the
 live prototype last.
 
