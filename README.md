@@ -6,13 +6,13 @@
 </p>
 
 <p align="center">
-  <a href="https://YOUR-VERCEL-APP.vercel.app"><b>Live demo</b></a> ·
-  <a href="https://YOUR-RENDER-API.onrender.com/docs">API docs</a> ·
-  <a href="#demo-flow-2-minutes">Demo flow</a> ·
+  <a href="https://code-atlas-theta-ten.vercel.app"><b>Live demo</b></a> ·
+  <a href="https://codeatlas-api-zke6.onrender.com/docs">API docs</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#team">Team</a>
 </p>
 
-> **Live links:** replace `YOUR-VERCEL-APP` / `YOUR-RENDER-API` after deploying (see [Deploy](#deploy)).
+> **Live:** frontend on Vercel at https://code-atlas-theta-ten.vercel.app, API on Render at https://codeatlas-api-zke6.onrender.com.
 > The demo still works if the API is asleep or down: the frontend falls back to a built-in engine and shows an **offline demo mode** pill.
 
 ---
