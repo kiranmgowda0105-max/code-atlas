@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import type { CodeGraph } from '../lib/engine/graph'
 import { search } from '../lib/engine/search'
 import { LangBadge } from './LangIcon'
+import { sentence } from './ui'
 
 const QUICK = ['calcInterest', 'LOANS', 'INTCALC', 'AccountService', 'reconcile', 'STMTGEN']
 
@@ -69,7 +70,7 @@ export function CommandPalette({ open, graph, onClose, onPick }: { open: boolean
                   <LangBadge language={r.language} kind={r.kind} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm text-slate-100">{r.display}</div>
-                    <div className="truncate font-mono text-[10.5px] text-slate-500">{r.kind}{r.file ? ` · ${r.file}${r.line ? ':' + r.line : ''}` : ''}</div>
+                    <div className="flex min-w-0 gap-2 text-[12px] text-slate-500"><span className="shrink-0">{sentence(r.kind)}</span>{r.file && <span className="truncate font-mono text-[11.5px] text-slate-400">{r.file}{r.line ? ':' + r.line : ''}</span>}</div>
                   </div>
                   {i === idx && <CornerDownLeft className="h-3.5 w-3.5 text-slate-500" />}
                 </button>

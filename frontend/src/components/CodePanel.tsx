@@ -125,7 +125,7 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
       {node && (
         <div className="flex items-center gap-2 border-b border-rule/60 bg-ink-850 px-3 py-1.5 text-[11px] text-slate-400">
           <span className="truncate font-mono text-cyan-200">{node.signature ?? analysis.graph.displayName(node.id)}</span>
-          <span className="ml-auto shrink-0">in {node.metrics.fan_in} · out {node.metrics.fan_out} · cx {node.metrics.complexity}</span>
+          <span className="ml-auto flex shrink-0 gap-3"><span>{node.metrics.fan_in} callers</span><span>{node.metrics.fan_out} calls</span><span>complexity {node.metrics.complexity}</span></span>
         </div>
       )}
       <div className="relative min-h-0 flex-1">

@@ -357,6 +357,12 @@ function WorkspaceInner({ analysis }: { analysis: Analysis }) {
         setPalette((p) => !p)
         return
       }
+      // menus close on Esc wherever focus is, and closing one leaves the selection alone
+      if (e.key === 'Escape' && (exportOpen || help)) {
+        setExportOpen(false)
+        setHelp(false)
+        return
+      }
       if (typing || palette) return
       if (e.key === 'Escape') {
         clearAll()

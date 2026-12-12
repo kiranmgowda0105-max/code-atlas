@@ -90,7 +90,7 @@ export function Sidebar({
                   <input type="checkbox" className="accent-cyan-400" checked={filters.languages.has(l)} onChange={() => onFilters({ ...filters, languages: toggleSet(filters.languages, l) })} />
                   <span className="h-2 w-2 rounded-full" style={{ background: LANG_COLORS[l] }} />
                   <span className="flex-1">{langName(l)}</span>
-                  <span className="tabular text-[11px] text-slate-500">{n} files</span>
+                  <span className="tabular text-[11px] text-slate-500">{n} {n === 1 ? "file" : "files"}</span>
                 </label>
               ))}
             </div>

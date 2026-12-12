@@ -97,7 +97,7 @@ export function CopilotPanel({ analysis, focusNode, pending, onPendingConsumed, 
   }
 
   const provider = llmProvider()
-  const sourceLabel = status === 'live' && provider !== 'none' ? `LLM: ${provider} · grounded` : 'graph-grounded'
+  const sourceLabel = status === 'live' && provider !== 'none' ? `Answered by ${provider}, grounded in the graph` : 'Answered from the graph'
 
   return (
     <div className="flex h-full flex-col">

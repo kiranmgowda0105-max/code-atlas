@@ -8,12 +8,9 @@ export interface Step {
   status: 'pending' | 'active' | 'done' | 'error'
 }
 
-const STAGES = ['Source', 'Parsers', 'Unified Graph', 'Analysis', 'Atlas']
-
 export function AnalyzeOverlay({ open, title, steps, onCancel }: { open: boolean; title: string; steps: Step[]; onCancel?: () => void }) {
   const done = steps.filter((s) => s.status === 'done').length
   const pct = Math.round((done / Math.max(1, steps.length)) * 100)
-  const stage = Math.min(STAGES.length - 1, Math.floor((done / Math.max(1, steps.length)) * STAGES.length))
   return (
     <AnimatePresence>
       {open && (
@@ -28,8 +25,8 @@ export function AnalyzeOverlay({ open, title, steps, onCancel }: { open: boolean
             <div className="absolute inset-x-0 top-0 h-px bg-cyan-400/60" />
             <div className="flex items-center justify-between px-6 pt-5">
               <div>
-                <div className="section-label">Analyzing</div>
-                <div className="mt-1 text-lg font-semibold text-white">{title}</div>
+                <div className="text-lg font-semibold text-white">{title}</div>
+                <div className="mt-0.5 text-[13px] text-slate-400">{done} of {steps.length} steps done</div>
               </div>
               {onCancel && (
                 <button className="icon-btn" onClick={onCancel} aria-label="Cancel">
@@ -37,19 +34,7 @@ export function AnalyzeOverlay({ open, title, steps, onCancel }: { open: boolean
                 </button>
               )}
             </div>
-            {/* pipeline */}
-            <div className="mt-5 flex items-center gap-1 px-6">
-              {STAGES.map((s, i) => (
-                <div key={s} className="flex flex-1 items-center gap-1">
-                  <div className={clsx('flex-1 rounded-md border px-1.5 py-1 text-center text-[10.5px] font-medium transition-all duration-500',
-                    i < stage ? 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' : i === stage ? 'border-signal/60 bg-signal/10 text-signal' : 'border-rule text-slate-500')}>
-                    {s}
-                  </div>
-                  {i < STAGES.length - 1 && <div className={clsx('h-px w-2 transition-colors', i < stage ? 'bg-cyan-400/60' : 'bg-white/10')} />}
-                </div>
-              ))}
-            </div>
-            <div className="space-y-1 px-6 py-5">
+            <div className="mt-3 space-y-1 px-6 pb-5">
               {steps.map((s, i) => (
                 <motion.div key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: s.status === 'pending' ? 0.45 : 1, x: 0 }} className="flex items-start gap-3 py-1.5">
                   <div className="mt-0.5 flex h-5 w-5 items-center justify-center">
@@ -60,7 +45,7 @@ export function AnalyzeOverlay({ open, title, steps, onCancel }: { open: boolean
                   </div>
                   <div className="min-w-0">
                     <div className={clsx('text-sm', s.status === 'active' ? 'text-white' : s.status === 'error' ? 'text-breach' : 'text-slate-300')}>{s.label}</div>
-                    {s.detail && <div className="mt-0.5 font-mono text-[11px] text-slate-500">{s.detail}</div>}
+                    {s.detail && <div className="mt-0.5 text-[12px] text-slate-500">{s.detail}</div>}
                   </div>
                 </motion.div>
               ))}

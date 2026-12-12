@@ -49,9 +49,18 @@ const FONT = '"IBM Plex Sans", system-ui, sans-serif'
 
 // Labels keep a readable on-screen size: when the map is zoomed out they grow
 // (up to 1.8x) instead of shrinking into noise. Updated on zoom, see below.
+// Important nodes (many dependents) get larger labels, so when the map is zoomed out
+// the minor labels fall under min-zoomed-font-size and drop out first instead of overlapping.
 let labelBoost = 1
-const fs = (base: number) => () => Math.round(base * labelBoost * 10) / 10
-const boostFor = (zoom: number) => Math.min(1.8, Math.max(1, 0.95 / zoom))
+const LAYOUT_BOOST = 1 // label size assumed while the layout reserves space
+const EMPHASIS = ['origin', 'sel', 'hl', 'up', 'down']
+const fs = (base: number) => (ele: cytoscape.NodeSingular) => {
+  // highlighted nodes never drop below normal size, whatever their importance
+  const imp = ele.data('imp') ?? 1
+  const k = EMPHASIS.some((c) => ele.hasClass(c)) ? Math.max(1.1, imp) : imp
+  return Math.round(base * labelBoost * k * 10) / 10
+}
+const boostFor = (zoom: number) => Math.min(2.2, Math.max(1, 0.9 / zoom))
 const STYLE: cytoscape.Stylesheet[] = [
   {
     selector: 'node',
@@ -70,8 +79,8 @@ const STYLE: cytoscape.Stylesheet[] = [
       'text-outline-width': 3,
       'text-outline-opacity': 1,
       'text-wrap': 'ellipsis',
-      'text-max-width': (() => `${Math.round(150 * labelBoost)}px`) as unknown as string,
-      'min-zoomed-font-size': 8,
+      'text-max-width': (() => `${Math.round(120 * labelBoost)}px`) as unknown as string,
+      'min-zoomed-font-size': 7,
       width: 'data(size)',
       height: 'data(size)',
       'border-width': 1.5,
@@ -107,7 +116,7 @@ const STYLE: cytoscape.Stylesheet[] = [
       'border-opacity': 0.5,
       'border-width': 1,
       'border-style': 'dashed',
-      padding: '22px',
+      padding: '16px',
       label: 'data(label)',
       'text-valign': 'top',
       'text-halign': 'center',
@@ -128,6 +137,7 @@ const STYLE: cytoscape.Stylesheet[] = [
   { selector: 'node.hl', style: { 'border-width': 3, 'border-color': '#B49BFF', 'underlay-color': '#B49BFF', 'underlay-opacity': 0.28, color: '#EDE7FF' } as cytoscape.Css.Node },
   { selector: 'node.pulse', style: { 'underlay-opacity': 0.5, 'underlay-padding': 14 } as cytoscape.Css.Node },
   { selector: 'node.faded', style: { opacity: 0.16 } },
+  { selector: 'node.nolabel', style: { 'text-opacity': 0 } },
   { selector: ':parent.sel, :parent.hl, :parent.up, :parent.down, :parent.origin', style: { 'underlay-opacity': 0, 'border-width': 1.5, 'background-opacity': 0.1 } as cytoscape.Css.Node },
   { selector: ':parent.sel', style: { 'border-color': '#5FB4FF' } },
   { selector: ':parent.faded', style: { opacity: 0.4 } },
@@ -165,14 +175,61 @@ const STYLE: cytoscape.Stylesheet[] = [
   { selector: 'edge.hl', style: { opacity: 1, 'line-color': '#B49BFF', 'target-arrow-color': '#B49BFF', width: 2.6, 'line-style': 'dashed', 'line-dash-pattern': [8, 5] } as cytoscape.Css.Edge },
 ]
 
-/** Fit to elements, but never zoom past `maxZoom`: one node must not fill the screen. */
+const PRIORITY: [string, number][] = [['origin', 100], ['sel', 90], ['hl', 60], ['up', 55], ['down', 50], ['nbr', 40]]
+
+/**
+ * Label decluttering, as on a map: place labels in priority order (selected and impacted
+ * first, then by importance) and hide any that would overlap one already placed or would
+ * render below a readable size. Runs after every zoom, layout and highlight change.
+ */
+function declutter(cy: Core) {
+  if (cy.destroyed()) return
+  const z = cy.zoom()
+  const placed: { x1: number; y1: number; x2: number; y2: number }[] = []
+  const score = (n: cytoscape.NodeSingular) => {
+    let s = (n.data('imp') ?? 1) * 10 + (n.isParent() ? 25 : 0)
+    for (const [c, v] of PRIORITY) if (n.hasClass(c)) { s += v; break }
+    if (n.hasClass('faded')) s -= 30
+    return s
+  }
+  const nodes = cy.nodes().toArray().sort((a, b) => score(b) - score(a))
+  const maxW = parseFloat(String(cy.nodes().first().style('text-max-width'))) || 150
+  cy.batch(() => {
+    for (const n of nodes) {
+      const label: string = n.data('label') ?? ''
+      const px = parseFloat(String(n.style('font-size'))) * z
+      const lit = PRIORITY.some(([c]) => n.hasClass(c))
+      const keep = n.hasClass('origin') || n.hasClass('sel') // always labelled, even if crowded
+      if (!label || (px < 10.5 && !lit) || n.hasClass('faded')) { n.addClass('nolabel'); continue }
+      const w = Math.min(label.length * px * 0.62, maxW * z) + 8
+      const h = px * 1.35
+      const bb = n.renderedBoundingBox({ includeLabels: false, includeOverlays: false })
+      const cx = (bb.x1 + bb.x2) / 2
+      const y1 = n.isParent() ? bb.y1 - h - 4 : bb.y2 + 3
+      const box = { x1: cx - w / 2, x2: cx + w / 2, y1, y2: y1 + h }
+      const hit = placed.some((o) => box.x1 < o.x2 && box.x2 > o.x1 && box.y1 < o.y2 && box.y2 > o.y1)
+      if (hit && !keep) n.addClass('nolabel')
+      else {
+        placed.push(box)
+        n.removeClass('nolabel')
+      }
+    }
+  })
+}
+
+// Screen space taken by the overlays: breadcrumb and toolbar on top, title block and minimap at the bottom.
+const SAFE = { top: 56, bottom: 104 }
+
+/** Fit to elements inside the area the overlays leave free, never zooming past `maxZoom`. */
 function fitView(cy: Core, eles: cytoscape.Collection, padding: number, duration = 450, maxZoom = 1.3) {
   if (cy.destroyed() || eles.empty()) return
   const bb = eles.boundingBox()
   const w = cy.width()
   const h = cy.height()
-  const z = Math.max(cy.minZoom(), Math.min(maxZoom, (w - 2 * padding) / Math.max(1, bb.w), (h - 2 * padding) / Math.max(1, bb.h)))
-  const pan = { x: w / 2 - z * (bb.x1 + bb.w / 2), y: h / 2 - z * (bb.y1 + bb.h / 2) }
+  const top = SAFE.top + padding * 0.5
+  const bottom = SAFE.bottom + padding * 0.5
+  const z = Math.max(cy.minZoom(), Math.min(maxZoom, (w - 2 * padding) / Math.max(1, bb.w), (h - top - bottom) / Math.max(1, bb.h)))
+  const pan = { x: w / 2 - z * (bb.x1 + bb.w / 2), y: top + (h - top - bottom) / 2 - z * (bb.y1 + bb.h / 2) }
   cy.animate({ zoom: z, pan }, { duration, easing: 'ease-out-cubic' })
 }
 
@@ -184,29 +241,29 @@ function lighten(hex: string) {
 
 function layoutOptions(name: LayoutName, count: number): LayoutOptions {
   if (name === 'hierarchical')
-    return { name: 'dagre', rankDir: 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, animate: true, animationDuration: 650, animationEasing: 'ease-out-cubic', fit: false } as unknown as LayoutOptions
+    return { name: 'dagre', rankDir: 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, animate: false, fit: false } as unknown as LayoutOptions
   if (name === 'concentric')
-    return { name: 'concentric', concentric: (n: cytoscape.NodeSingular) => n.data('size'), levelWidth: () => 12, minNodeSpacing: 24, animate: true, animationDuration: 650, fit: false } as unknown as LayoutOptions
+    return { name: 'concentric', concentric: (n: cytoscape.NodeSingular) => n.data('size'), levelWidth: () => 12, minNodeSpacing: 24, animate: false, fit: false } as unknown as LayoutOptions
   return {
     name: 'fcose',
     quality: count > 250 ? 'draft' : 'default',
     randomize: true,
-    animate: 'end',
-    animationDuration: 750,
-    animationEasing: 'ease-out-cubic',
+    // Positions are set at once. Animated layouts queue a position animation on every node,
+    // and the style transitions from highlighting can leave those stuck halfway (nodes piled up).
+    animate: false,
     fit: false,
-    nodeDimensionsIncludeLabels: true,
-    idealEdgeLength: () => 85,
-    nodeRepulsion: () => 9000,
-    edgeElasticity: () => 0.4,
+    nodeDimensionsIncludeLabels: false,
+    idealEdgeLength: () => 80,
+    nodeRepulsion: () => 8500,
+    edgeElasticity: () => 0.45,
     nestingFactor: 0.5,
-    gravity: 0.35,
+    gravity: 0.4,
     gravityCompound: 1.2,
     numIter: 2500,
     packComponents: true,
     tile: true,
-    tilingPaddingVertical: 20,
-    tilingPaddingHorizontal: 20,
+    tilingPaddingVertical: 12,
+    tilingPaddingHorizontal: 12,
   } as unknown as LayoutOptions
 }
 
@@ -250,6 +307,7 @@ export function GraphCanvas(p: Props) {
     cy.on('mouseout', 'node', () => setHover(null))
     cy.on('pan zoom', () => setHover(null))
     let labelRaf = 0
+    let declutterT = 0
     cy.on('zoom', () => {
       cancelAnimationFrame(labelRaf)
       labelRaf = requestAnimationFrame(() => {
@@ -259,6 +317,10 @@ export function GraphCanvas(p: Props) {
           cy.style().update()
         }
       })
+    })
+    cy.on('viewport layoutstop', () => {
+      clearTimeout(declutterT)
+      declutterT = window.setTimeout(() => declutter(cy), 90)
     })
 
     // animated dashed "flow" edges + pulsing impact nodes
@@ -290,7 +352,7 @@ export function GraphCanvas(p: Props) {
       center: (id) => {
         if (cy.destroyed()) return
         const n = cy.getElementById(id)
-        if (n.nonempty()) cy.animate({ center: { eles: n }, zoom: Math.min(1.6, Math.max(cy.zoom(), 1.05)) }, { duration: 500, easing: 'ease-out-cubic' })
+        if (n.nonempty()) fitView(cy, n.closedNeighborhood(), 90, 500, 0.95)
       },
       cy: () => cyRef.current,
     })
@@ -330,6 +392,7 @@ export function GraphCanvas(p: Props) {
           color,
           border: lighten(color),
           size,
+          imp: n.compound ? 1.25 : Math.min(1.45, 0.86 + 0.13 * Math.sqrt(inW.get(n.id) ?? 0) + (n.kind === 'module' || n.kind === 'table' ? 0.12 : 0)),
           hsize: dataset || step ? size * 0.7 : size * 0.82,
           wsize: dataset || step ? size * 1.5 : size,
           dataset,
@@ -367,8 +430,11 @@ export function GraphCanvas(p: Props) {
     })
     const count = cy.nodes().length
     if (count === 0) return
+    // reserve label space at a fixed size; the zoom handler sets the real size after the fit
+    labelBoost = LAYOUT_BOOST
+    cy.style().update()
     const lay = cy.layout(layoutOptions(layout, count))
-    lay.one('layoutstop', () => fitView(cy, cy.elements(), 50))
+    lay.one('layoutstop', () => fitView(cy, cy.elements(), 40))
     try {
       lay.run()
     } catch {
@@ -407,6 +473,7 @@ export function GraphCanvas(p: Props) {
         }
       }
     })
+    declutter(cy)
   }, [p.nodeClasses, p.edgeClasses, p.emphasis, p.selected, p.view])
 
   // when something is emphasised (impact, copilot, cycle), bring it into focus
@@ -416,7 +483,7 @@ export function GraphCanvas(p: Props) {
     const t = setTimeout(() => {
       if (cy.destroyed()) return
       const focus = cy.nodes('.up, .down, .origin, .hl, .nbr').filter((n) => !n.isParent())
-      if (focus.nonempty()) fitView(cy, focus, 80, 650, 1.2)
+      if (focus.nonempty()) fitView(cy, focus, 80, 650, 0.85)
     }, 950)
     return () => clearTimeout(t)
   }, [p.nodeClasses, p.emphasis])
@@ -432,7 +499,7 @@ export function GraphCanvas(p: Props) {
             <span>{hn.tags.includes('jcl-step') ? 'job step' : hn.tags.includes('dataset') ? 'dataset' : hn.kind}</span><span>{langName(hn.language)}</span>
             {hn.file && <span className="font-mono text-slate-500">{hn.file.split('/').pop()}{hn.line_start ? `:${hn.line_start}` : ''}</span>}
           </div>
-          <div className="mt-0.5 text-slate-500">fan-in {hn.metrics.fan_in} · fan-out {hn.metrics.fan_out}{hn.loc ? ` · ${hn.loc} loc` : ''}</div>
+          <div className="mt-0.5 flex gap-3 text-slate-500"><span>{hn.metrics.fan_in} callers</span><span>{hn.metrics.fan_out} calls</span>{hn.loc ? <span>{hn.loc} lines</span> : null}</div>
         </div>
       )}
       <Minimap cy={cyState} />
