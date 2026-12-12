@@ -1,0 +1,108 @@
+ROUND 2 SCRIPT, FOR THE OFFICIAL DECK
+
+For CodeAtlas_CR26_Round2.pptx (the CODERED'26 template, 8 slides). Short lines, meant to be said, not read. The whole thing runs to about 8:15. That leaves room under the 10-minute limit and stays clear of the 7-minute minimum.
+
+Lithish shares his screen for the whole call and moves the slides on each "Next slide". Cameras stay on.
+
+  0:00   All four       1. Cover
+  0:35   Kiran          2. Problem & Proposed Solution
+  1:35   Lithish        3. Working Prototype
+  2:20   Pradhyumna     4. Development Progress & Technical Implementation
+  3:20   Pradhyumna     5. Testing, Validation & Results
+  4:10   Abhishek       6. Future Implementation Roadmap
+  4:50   Abhishek       7. Feasibility, Scalability & Team Readiness
+  5:40   All four       Live demo, in the browser
+  8:05   Kiran closes   8. Team Details
+
+------------------------------------------------------------
+
+SLIDE 1, COVER (0:00)
+
+Kiran: "Hi, we're team CodeAtlas: Track 5, Unisys, problem statement PS02. I'm Kiran, the team lead. I built the backend and the graph engine."
+
+Lithish: "I'm Lithish. I built the frontend and the map."
+
+Pradhyumna: "I'm Pradhyumna. I wrote the parsers and the tests."
+
+Abhishek: "And I'm Abhishek. I did the AI copilot and the deployment."
+
+Kiran: "CodeAtlas turns any codebase into an interactive map, explained by AI. Next slide."
+
+SLIDE 2, PROBLEM AND SOLUTION (0:35), KIRAN
+
+"Big companies never run just one language. A bank has Java services, COBOL batch jobs and Python scripts, all sharing the same database tables.
+
+So a small change in Java can quietly break a COBOL job two systems away, and nobody sees the full picture.
+
+Today's tools read one language at a time. They miss the shared tables. And AI chatbots just guess.
+
+CodeAtlas puts every language on one map, linked through those tables. You zoom from system to function, get a risk score for any change, and every AI answer cites the file and line.
+
+[point at the workflow row] Upload, parse, link, explore, ask. Over to Lithish."
+
+SLIDE 3, WORKING PROTOTYPE (1:35), LITHISH
+
+"Thanks, Kiran. CodeAtlas is live: the app on Vercel, the API on Render, the code on GitHub.
+
+It reads five languages: Java, COBOL, JCL, Python and SQL. You can zoom through four levels, jump between the map and the code, run impact analysis and ask the copilot.
+
+And if our server is asleep, it still works, right in the browser.
+
+To try it, open the link and click Open the UniBank demo. We'll show it live at the end. Pradhyumna?"
+
+SLIDE 4, DEVELOPMENT AND ARCHITECTURE (2:20), PRADHYUMNA
+
+"Since Round 1, we've gone from an idea to a deployed product: five parsers, the full workspace, an offline engine and 16 automated tests.
+
+[point at the pipeline] Here's how it works. Ingest takes a ZIP, a GitHub link or our sample. Each parser pulls out classes, functions, calls and SQL, with line numbers.
+
+The linker is the key part. If Java writes to the LOANS table and COBOL reads it, the linker joins them. That's how the languages meet.
+
+Everything becomes one graph. Our engines build the views, impact and health on top of it, and the copilot only uses facts from that graph. Next slide."
+
+SLIDE 5, TESTING AND RESULTS (3:20), PRADHYUMNA
+
+"We tested it on our UniBank sample. All 16 tests pass. It reads 31 files in five languages in about 75 milliseconds, and builds 175 nodes and 171 links.
+
+For calcInterest, it gives a risk of 100 out of 100, and traces the path: Java, the LOANS table, the COBOL programs, then the statement job.
+
+Our biggest lesson: database tables are the hidden link between languages. And the AI should explain facts, never guess. Over to Abhishek."
+
+SLIDE 6, ROADMAP (4:10), ABHISHEK
+
+"Here's our roadmap. For the offline round, we make it faster on big codebases. Next, C# and PL/SQL, plus user accounts. Then impact checks on every pull request, and a VS Code extension. Long term, a version companies host themselves.
+
+The goal is simple: make 'what breaks if I change this?' a one-click answer. Next slide."
+
+SLIDE 7, FEASIBILITY (4:50), ABHISHEK
+
+"Is it practical? Yes. Banks still run COBOL next to Java. It runs in a browser, and it works without an AI key.
+
+We've planned for the risks. Links the parser isn't sure about show as dashed lines. The AI only rephrases graph facts. If the backend sleeps, the offline engine takes over. And uploaded code stays in memory, never on disk.
+
+Now let's show you the live product."
+
+------------------------------------------------------------
+
+LIVE DEMO (5:40), LITHISH DRIVES
+
+Lithish (5:40): [switch to the browser, click Open the UniBank demo] "This is UniBank: Java, COBOL, JCL, Python and SQL on one map. Each colour is a language. [double-click a module] Double-click to zoom in. [Ctrl K, type calcInterest, Enter] Pick a function, and its code opens right here. [press D] D shows only the data flow: who reads and writes each table. [press D again] Kiran?"
+
+Kiran (6:30): [Lithish presses I] "Now the main feature. Say we change calcInterest. Press I. Risk 100, critical: 33 places may break. Follow the chain: Java writes LOANS, COBOL reads it, and the statement job is hit. A Java developer would never see that."
+
+Pradhyumna (7:10): [Lithish presses Esc, opens Health on the right] "Health scores the whole codebase. It finds circular dependencies, dead code, and tables shared across languages. Abhishek?"
+
+Abhishek (7:35): [Lithish opens Ask, clicks "What breaks if I change calcInterest()?"] "Last, the copilot. We ask: what breaks if I change calcInterest? Every point cites a file and line. [click a citation] One click, and we're in the code. No guessing."
+
+Kiran (8:05): [Lithish switches back to slide 8] "That's CodeAtlas: one map across every language, impact before you change anything, and AI you can trust. Thank you!"
+
+------------------------------------------------------------
+
+BEFORE YOU HIT RECORD
+
+- Present from "CodeAtlas_CR26_Round2 (fixed).pptx" (the original won't open in desktop PowerPoint).
+- Update the old figures on the slides first (16 tests, 31 files, 5 languages, ~75 ms, 175 nodes, risk 100, add JCL, fill in the member names). The full list is in SCRIPT.md.
+- Open the app 2-3 minutes early so the server wakes up (top right should say "Server").
+- Two tabs ready: the deck in slideshow mode, and the app on its landing page in light mode (press T if it's dark).
+- Browser zoom at 100%, bookmarks bar hidden.
+- Do one timed practice run. If you're past 8:45 at the demo, skip the Health part.
