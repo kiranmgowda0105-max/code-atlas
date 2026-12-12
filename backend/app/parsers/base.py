@@ -43,6 +43,7 @@ class RawEdge:
     ref: Optional[dict] = None
     confidence: float = 1.0
     line: Optional[int] = None
+    ops: Optional[str] = None  # SQL operations on a table edge: any of "CRUD"
 
 
 @dataclass
@@ -128,3 +129,35 @@ def extract_sql_tables(sql: str) -> tuple[set[str], set[str]]:
     reads -= _NOT_TABLES
     writes -= _NOT_TABLES
     return reads, writes
+
+
+_OP_PATTERNS = [
+    ("C", re.compile(r"\binsert\s+into\s+([A-Za-z_][\w.$#]*)", re.I)),
+    ("U", re.compile(r"\bupdate\s+([A-Za-z_][\w.$#]*)\s+set\b", re.I)),
+    ("D", re.compile(r"\bdelete\s+from\s+([A-Za-z_][\w.$#]*)", re.I)),
+    ("C", re.compile(r"\bmerge\s+into\s+([A-Za-z_][\w.$#]*)", re.I)),
+    ("U", re.compile(r"\bmerge\s+into\s+([A-Za-z_][\w.$#]*)", re.I)),
+]
+_OP_ORDER = "CRUD"
+
+
+def extract_sql_ops(sql: str) -> dict[str, str]:
+    """Return {TABLE: ops} where ops is a subset of "CRUD" in that order."""
+    found: dict[str, set[str]] = {}
+    norm = re.sub(r"\s+", " ", sql)
+    for op, pat in _OP_PATTERNS:
+        for m in pat.finditer(norm):
+            found.setdefault(m.group(1).split(".")[-1].upper(), set()).add(op)
+    reads, _ = extract_sql_tables(sql)
+    for t in reads:
+        found.setdefault(t, set()).add("R")
+    return {t: "".join(o for o in _OP_ORDER if o in ops) for t, ops in found.items() if t not in _NOT_TABLES}
+
+
+def sql_edges(src: str, sql: str, line: Optional[int]) -> list[RawEdge]:
+    """reads/writes edges for one SQL statement, each tagged with its CRUD ops."""
+    out = []
+    for table, ops in extract_sql_ops(sql).items():
+        kind = "writes" if any(o in ops for o in "CUD") else "reads"
+        out.append(RawEdge(src, kind, ref={"type": "table", "name": table}, line=line, ops=ops))
+    return out

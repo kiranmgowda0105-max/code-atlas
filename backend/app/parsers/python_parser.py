@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import ast
 
-from .base import BaseParser, FileResult, RawEdge, extract_sql_tables, looks_like_sql, make_node
+from .base import BaseParser, FileResult, RawEdge, looks_like_sql, make_node, sql_edges
 
 DYNAMIC_CALLS = {"getattr", "globals", "eval", "exec", "__import__", "import_module", "locals"}
 BRANCH_NODES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp,
@@ -106,11 +106,7 @@ class PythonParser(BaseParser):
                     elif isinstance(sub, ast.Constant) and isinstance(sub.value, str):
                         module_strings.add(sub.value)
                         if looks_like_sql(sub.value):
-                            reads, writes = extract_sql_tables(sub.value)
-                            for t in reads - writes:
-                                res.edges.append(RawEdge(owner_id, "reads", ref={"type": "table", "name": t}, line=sub.lineno))
-                            for t in writes:
-                                res.edges.append(RawEdge(owner_id, "writes", ref={"type": "table", "name": t}, line=sub.lineno))
+                            res.edges.extend(sql_edges(owner_id, sub.value, sub.lineno))
 
         for stmt, fid, class_id in defs:
             scan(fid, stmt.body, class_id, True)

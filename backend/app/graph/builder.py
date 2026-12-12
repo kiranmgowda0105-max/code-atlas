@@ -6,6 +6,7 @@ references across files/languages -> metrics.
 """
 from __future__ import annotations
 
+import logging
 import posixpath
 import re
 import time
@@ -16,11 +17,14 @@ from ..parsers import BY_LANGUAGE, SymbolIndex, parser_for
 from ..parsers.base import make_node
 from .model import CodeGraph
 
+log = logging.getLogger("codeatlas")
+
 SUBSYSTEM_LABELS = {
     "java": "Java Services",
     "cobol": "COBOL Batch",
     "python": "Python",
     "sql": "Database",
+    "jcl": "Batch Jobs (JCL)",
 }
 TEST_RE = re.compile(r"(^|/)(tests?|__tests__)(/|$)|(^|/)test_[^/]*\.py$|Test\.java$")
 
@@ -124,11 +128,16 @@ def build_graph(files: dict[str, str], name: str, analysis_id: str | None = None
     # ---------------------------------------------------------------- link
     edge_map: dict[tuple, dict] = {}
 
-    def add_edge(s: str, t: str, kind: str, conf: float, line: int | None = None) -> None:
+    def add_edge(s: str, t: str, kind: str, conf: float, line: int | None = None, ops: str | None = None) -> None:
         if s == t or s not in nodes or t not in nodes:
             return
         key = (s, t, kind)
+        if ops:
+            prev = edge_map.get(key, {}).get("ops", "")
+            ops = "".join(o for o in "CRUD" if o in prev + ops)
         if key in edge_map:
+            if ops:
+                edge_map[key]["ops"] = ops
             edge_map[key]["weight"] += 1
             edge_map[key]["confidence"] = max(edge_map[key]["confidence"], conf)
             if edge_map[key].get("line") is None:
@@ -136,11 +145,13 @@ def build_graph(files: dict[str, str], name: str, analysis_id: str | None = None
         else:
             edge_map[key] = {"source": s, "target": t, "kind": kind, "confidence": round(conf, 2), "weight": 1,
                              "line": line}
+            if ops:
+                edge_map[key]["ops"] = ops
 
     inferred_mod = None
     for lang, e in raw_edges:
         if e.target:
-            add_edge(e.source, e.target, e.kind, e.confidence, e.line)
+            add_edge(e.source, e.target, e.kind, e.confidence, e.line, e.ops)
             continue
         ref = e.ref or {}
         if ref.get("type") == "table":
@@ -162,7 +173,7 @@ def build_graph(files: dict[str, str], name: str, analysis_id: str | None = None
                 nodes[tid]["flags"].append("inferred")
                 index.tables[tname] = tid
                 index.add(nodes[tid])
-            add_edge(e.source, tid, e.kind, e.confidence, e.line)
+            add_edge(e.source, tid, e.kind, e.confidence, e.line, e.ops)
             continue
         parser = BY_LANGUAGE.get(lang)
         targets = parser.resolve(ref, index) if parser else []
@@ -228,4 +239,26 @@ def build_graph(files: dict[str, str], name: str, analysis_id: str | None = None
         "low_confidence_edges": sum(1 for e in edge_map.values() if e["confidence"] < 1),
         "analysis_ms": int((time.perf_counter() - t0) * 1000),
     }
-    return CodeGraph(analysis_id, name, nodes, edges, kept_files, stats)
+    g = CodeGraph(analysis_id, name, nodes, edges, kept_files, stats)
+    compute_extras(g)
+    stats["analysis_ms"] = int((time.perf_counter() - t0) * 1000)
+    return g
+
+
+def compute_extras(g: CodeGraph) -> None:
+    """Modernization views computed once per analysis (and shipped with the offline sample)."""
+    from .crud import crud_matrix
+    from .modernize import modernize
+    from .rules import extract_rules
+
+    for key, fn in (("crud", crud_matrix), ("rules", extract_rules)):
+        try:
+            g.extras[key] = fn(g)
+        except Exception:  # an engine failure must never sink the whole analysis
+            log.exception("%s engine failed", key)
+            g.extras[key] = None
+    try:
+        g.extras["modernize"] = modernize(g, g.extras.get("rules"))
+    except Exception:
+        log.exception("modernize engine failed")
+        g.extras["modernize"] = None

@@ -82,8 +82,8 @@ def dead_code(g: CodeGraph) -> list[dict]:
         name = n["label"]
         if name in ENTRY_NAMES or name.startswith("__") or name.startswith("test"):
             continue
-        if set(n.get("tags", [])) & ENTRY_TAGS:
-            continue
+        if set(n.get("tags", [])) & ENTRY_TAGS or "jcl-step" in n.get("tags", []):
+            continue  # framework entry points; JCL steps are started by the scheduler
         incoming = [e for e in g.inc.get(nid, []) if e["kind"] in ("calls", "performs")]
         if incoming:
             continue

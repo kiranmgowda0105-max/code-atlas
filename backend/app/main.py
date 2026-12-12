@@ -51,7 +51,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
     title="CodeAtlas API",
-    version="1.0.0",
+    version="1.1.0",
     description="Turn any codebase into an interactive, AI-explained application map.",
 )
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -133,6 +133,36 @@ def impact(analysis_id: str, node: str, depth: int = 5) -> dict:
 @app.get("/api/insights/{analysis_id}")
 def insights(analysis_id: str) -> dict:
     return run_insights(_get(analysis_id))
+
+
+def _extra(g: CodeGraph, key: str) -> dict:
+    if not g.extras.get(key):
+        from .graph.builder import compute_extras
+        compute_extras(g)
+    if not g.extras.get(key):
+        raise HTTPException(500, detail=f"The {key} engine could not analyse this codebase")
+    return g.extras[key]
+
+
+@app.get("/api/crud/{analysis_id}")
+def crud(analysis_id: str) -> dict:
+    """Program x table matrix of Create / Read / Update / Delete, with file:line evidence."""
+    return _extra(_get(analysis_id), "crud")
+
+
+@app.get("/api/rules/{analysis_id}")
+def rules(analysis_id: str, include_technical: bool = False) -> dict:
+    """Business rules mined from COBOL, Java, Python and JCL, plus cross-language duplicates."""
+    out = _extra(_get(analysis_id), "rules")
+    if include_technical:
+        return out
+    return {**out, "rules": [r for r in out["rules"] if not r["technical"]]}
+
+
+@app.get("/api/modernize/{analysis_id}")
+def modernize_plan(analysis_id: str) -> dict:
+    """Service candidates, readiness per unit, strangler-fig migration waves and seams."""
+    return _extra(_get(analysis_id), "modernize")
 
 
 @app.get("/api/file/{analysis_id}")

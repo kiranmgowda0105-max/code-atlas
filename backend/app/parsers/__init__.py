@@ -4,10 +4,11 @@ from __future__ import annotations
 from .base import BaseParser, FileResult, RawEdge, SymbolIndex
 from .cobol_parser import CobolParser
 from .java_parser import JavaParser
+from .jcl_parser import JclParser
 from .python_parser import PythonParser
 from .sql_parser import SqlParser
 
-PARSERS: list[BaseParser] = [JavaParser(), PythonParser(), CobolParser(), SqlParser()]
+PARSERS: list[BaseParser] = [JavaParser(), PythonParser(), CobolParser(), SqlParser(), JclParser()]
 BY_LANGUAGE: dict[str, BaseParser] = {p.language: p for p in PARSERS}
 
 

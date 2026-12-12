@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from .base import BaseParser, FileResult, LineIndex, RawEdge, extract_sql_tables, looks_like_sql, make_node
+from .base import BaseParser, FileResult, LineIndex, RawEdge, looks_like_sql, make_node, sql_edges
 
 KEYWORDS = {
     "if", "for", "while", "switch", "catch", "return", "new", "throw", "synchronized", "try",
@@ -320,11 +320,7 @@ class JavaParser(BaseParser):
             prev_end = b
         for lit, lit_off in merged:
             if looks_like_sql(lit):
-                reads, writes = extract_sql_tables(lit)
-                for t in reads - writes:
-                    res.edges.append(RawEdge(src, "reads", ref={"type": "table", "name": t}, line=ln(lit_off)))
-                for t in writes:
-                    res.edges.append(RawEdge(src, "writes", ref={"type": "table", "name": t}, line=ln(lit_off)))
+                res.edges.extend(sql_edges(src, lit, ln(lit_off)))
 
     # ------------------------------------------------------------------ linking
     def _class_candidates(self, ref: dict, index) -> list[str]:

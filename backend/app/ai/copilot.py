@@ -27,7 +27,11 @@ STOP = {
 KIND_RANK = {"function": 0, "paragraph": 0, "table": 1, "class": 2, "api": 3, "file": 4, "module": 5, "system": 6}
 
 
-LANG_NAMES = {"java": "Java", "cobol": "COBOL", "python": "Python", "sql": "SQL", "multi": "multi-language"}
+LANG_NAMES = {"java": "Java", "cobol": "COBOL", "python": "Python", "sql": "SQL", "jcl": "JCL",
+              "multi": "multi-language"}
+RULES_RE = re.compile(r"\brules?\b|business logic|formula|how is .* (calculated|computed|derived)|calculat|threshold|policy|validation")
+CRUD_RE = re.compile(r"\bcrud\b|matrix|who (creates|deletes|inserts)|which programs? (create|insert|delete|update)")
+MODERN_RE = re.compile(r"migrat|moderni[sz]|micro-?service|strangler|rewrite|re-?platform|decompos|what should we (move|migrate|split)|move .* first|roadmap")
 
 
 def L(lang: str) -> str:
@@ -104,6 +108,12 @@ def extract_entities(g: CodeGraph, question: str, focus: Optional[str] = None) -
 
 def detect_intent(q: str, entities: list[str], g: CodeGraph) -> str:
     l = q.lower()
+    if MODERN_RE.search(l):
+        return "modernize"
+    if CRUD_RE.search(l):
+        return "crud"
+    if RULES_RE.search(l):
+        return "rules"
     if re.search(r"circular|cycle", l):
         return "cycles"
     if re.search(r"dead code|unused|never called|unreferenced|dead", l):
@@ -115,7 +125,7 @@ def detect_intent(q: str, entities: list[str], g: CodeGraph) -> str:
     tables = [e for e in entities if g.nodes[e]["kind"] == "table"]
     if tables and re.search(r"writ|updat|insert|modif|read|touch|use|access", l):
         return "table"
-    if re.search(r"batch|nightly|cobol|jcl|job", l):
+    if re.search(r"batch|nightly|cobol|jcl|\bjobs?\b", l) or any("jcl-job" in g.nodes[e].get("tags", []) for e in entities):
         return "batch"
     if re.search(r"who calls|callers|called by|used by|where is .* used|depends on", l) and entities:
         return "callers"
@@ -315,8 +325,59 @@ def _dead_answer(c: Ctx) -> str:
     return "\n".join(out)
 
 
+DIFF_RE = re.compile(r"differ|disagree|mismatch|inconsisten|conflict|duplicat|clash|same (rule|logic|formula|calculation)|in both")
+
+
+def _job_answer(c: Ctx, job_id: str) -> str:
+    """A JCL job explained step by step: what each step runs, what it reads and writes, when it is skipped."""
+    g = c.g
+    job = g.nodes[job_id]
+    steps = sorted((x for x in g.children.get(job_id, []) if "jcl-step" in g.nodes[x].get("tags", [])),
+                   key=lambda x: g.nodes[x].get("step_order", 0))
+    out_edges: dict[str, list[dict]] = {}
+    for e in g.edges:
+        out_edges.setdefault(e["source"], []).append(e)
+    sched = {r["node_id"]: r["text"] for r in (g.extras.get("rules") or {}).get("rules", []) if r["category"] == "scheduling"}
+    c.hl(job_id, *steps)
+    langs = sorted({L(g.nodes[e["target"]]["language"]) for s in steps for e in out_edges.get(s, []) if e["kind"] == "calls"})
+    out = [f"### Batch job `{job['label']}`{c.cite(job_id)}", "",
+           f"{len(steps)} steps run in order" + (f", handing work between {' and '.join(langs)}" if langs else "") + ".", ""]
+    for i, sid in enumerate(steps, 1):
+        sn = g.nodes[sid]
+        es = out_edges.get(sid, [])
+        runs = [e["target"] for e in es if e["kind"] == "calls"]
+        reads = [g.nodes[e["target"]]["label"] for e in es if e["kind"] == "reads"]
+        writes = [g.nodes[e["target"]]["label"] for e in es if e["kind"] == "writes"]
+        pgm = (sn.get("signature") or "").split("PGM=")[-1] if "PGM=" in (sn.get("signature") or "") else ""
+        what = (f"runs {', '.join(c.name(r) for r in runs)}" if runs else f"runs the `{pgm}` utility" if pgm else "runs")
+        line = f"{i}. **{sn['label']}** {what}{c.cite(sid)}"
+        io = []
+        if reads:
+            io.append("reads " + ", ".join(f"`{x}`" for x in reads))
+        if writes:
+            io.append("writes " + ", ".join(f"`{x}`" for x in writes))
+        if io:
+            line += "; " + " and ".join(io)
+        if sid in sched:
+            line += f". _{sched[sid]}_"
+        out.append(line)
+        c.hl(*runs)
+    temps = sorted({g.nodes[e["target"]]["label"] for s in steps for e in out_edges.get(s, [])
+                    if g.nodes[e["target"]]["label"].startswith("&&")})
+    if temps:
+        out += ["", f"Temporary datasets ({', '.join(f'`{t}`' for t in temps)}) only live for the run: they pass data from one step to the next."]
+    out += ["", "Select any step and press **I** to see what a failure there would hold up."]
+    return "\n".join(out)
+
+
 def _batch_answer(c: Ctx, q: str) -> str:
     g = c.g
+    jobs = [n for n in g.nodes.values() if "jcl-job" in n.get("tags", [])]
+    if jobs:
+        ql = q.lower()
+        hit = next((j for j in jobs if j["label"].lower() in ql), None)
+        if hit or re.search(r"\bjobs?\b|jcl|schedul|nightly|step", ql):
+            return _job_answer(c, (hit or jobs[0])["id"])
     words = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", q)} - STOP
     programs = [n for n in g.nodes.values()
                 if n["language"] == "cobol" and n["kind"] == "file" and "copybook" not in n.get("tags", [])]
@@ -405,6 +466,110 @@ def _batch_answer(c: Ctx, q: str) -> str:
     return "\n".join(out)
 
 
+RULE_WORDS = {"rule", "rules", "business", "logic", "formula", "calculation", "calculated", "computed", "threshold",
+              "thresholds", "policy", "validation", "validations", "show", "list", "what", "where", "applied"}
+
+
+def _rules_answer(c: Ctx, entities: list[str], q: str = "") -> str:
+    g = c.g
+    data = g.extras.get("rules") or {"rules": [], "duplicates": [], "constant_clashes": []}
+    rules = [r for r in data["rules"] if not r["technical"]]
+    by_id = {r["id"]: r for r in data["rules"]}
+    if DIFF_RE.search(q.lower()) and (data["duplicates"] or data["constant_clashes"]):
+        n = len(data["duplicates"]) + len(data["constant_clashes"])
+        out = ["### Business rules that disagree across languages", "",
+               f"{n} places where the same rule or value is implemented more than once. A rewrite that ports only one copy changes behaviour.", ""]
+        for d in data["duplicates"]:
+            rs = [by_id[i] for i in d["rules"] if i in by_id]
+            out.append(f"**{d['title']}**")
+            for r in rs[:3]:
+                out.append(f"- {c.name(r['node_id'])}: {r['text']}{c.cite(r['node_id'], r['line'])}")
+                c.hl(r["node_id"])
+            for note in d["notes"][1:2]:
+                out.append(f"- _{note}_")
+            out.append("")
+        for k in data["constant_clashes"]:
+            uses = ", ".join(f"`{u['name']}` ({L(u['language'])}){c.cite(u['node_id'], u['line'])}" for u in k["uses"][:3])
+            out.append(f"**`{k['value']}` is hard-coded in {len(k['uses'])} places**: {uses}")
+        out += ["", "Open the **Rules** tab to read each rule next to its code."]
+        return "\n".join(out)
+    entities = [e for e in entities if g.nodes[e]["kind"] not in ("module", "system")]
+    scope = set()
+    for e in entities:
+        scope |= {e, *g.descendants(e)}
+        scope |= {a for a in g.ancestors(e)} if g.nodes[e]["kind"] in ("function", "paragraph") else set()
+    picked = [r for r in rules if r["node_id"] in scope] if scope else []
+    from_scope = bool(picked)
+    if not picked:
+        words = [w for w in re.findall(r"[a-z]{4,}", q.lower()) if w not in STOP and w not in RULE_WORDS]
+        picked = [r for r in rules if any(w.rstrip("s") in (r["text"] + " " + r["owner"]).lower() for w in words)]
+    title = (f"Business rules in {', '.join(c.name(e) for e in entities[:2])}" if from_scope
+             else "Business rules matching your question" if picked else "Business rules found in the code")
+    if not picked:
+        order = ["calculation", "decision table", "validation", "fallback", "scoring", "threshold", "scheduling", "guard", "condition"]
+        picked = sorted(rules, key=lambda r: order.index(r["category"]) if r["category"] in order else 99)[:10]
+    out = [f"### {title}", "", f"{data['summary']['business'] if data.get('summary') else len(rules)} business rules were "
+           "extracted deterministically from the source. Each one links to its line.", ""]
+    for r in picked[:12]:
+        out.append(f"- **{r['category'].capitalize()}** in {c.name(r['node_id'])}: {r['text']}{c.cite(r['node_id'], r['line'])}")
+        c.hl(r["node_id"])
+    if data["duplicates"]:
+        out += ["", "**Logic that exists in more than one language**"]
+        for d in data["duplicates"][:3]:
+            owners = " and ".join(f"{c.name(by_id[i]['node_id'])}{c.cite(by_id[i]['node_id'], by_id[i]['line'])}"
+                                  for i in d["rules"][:2] if i in by_id)
+            out.append(f"- {d['title']}: {owners}. {' '.join(d['notes'][1:2] or d['notes'][:1])}")
+    if data["constant_clashes"]:
+        out += ["", "**Hard-coded values repeated across languages**"]
+        for k in data["constant_clashes"][:3]:
+            uses = ", ".join(f"`{u['name']}` ({L(u['language'])}){c.cite(u['node_id'], u['line'])}" for u in k["uses"][:3])
+            out.append(f"- `{k['value']}`: {uses}")
+    return "\n".join(out)
+
+
+def _crud_answer(c: Ctx, entities: list[str]) -> str:
+    g = c.g
+    m = g.extras.get("crud") or {"per_table": [], "cells": []}
+    tables = [e for e in entities if g.nodes[e]["kind"] == "table"]
+    rows = [t for t in m["per_table"] if not tables or t["table"] in tables]
+    out = ["### Create / read / update / delete by table", ""]
+    word = {"creators": "Creates (C)", "readers": "Reads (R)", "updaters": "Updates (U)", "deleters": "Deletes (D)"}
+    for t in rows[:6]:
+        c.hl(t["table"])
+        out.append(f"**`{t['label']}`**{c.cite(t['table'])}" + (f": {', '.join(t['flags'])}" if t["flags"] else ""))
+        for k, w in word.items():
+            if t[k]:
+                out.append(f"- {w}: " + ", ".join(f"{c.name(p)}{c.cite(p)}" for p in t[k][:5]))
+                c.hl(*t[k][:5])
+        out.append("")
+    out.append("Open the **Data** tab for the full matrix, with every cell linked to its SQL statement.")
+    return "\n".join(out)
+
+
+def _modernize_answer(c: Ctx) -> str:
+    g = c.g
+    m = g.extras.get("modernize")
+    if not m:
+        return "No modernization plan could be computed for this codebase."
+    out = ["### Suggested migration order (strangler fig)", "",
+           f"{m['summary']['units']} units grouped into **{m['summary']['candidates']} service candidates** "
+           f"over **{m['summary']['waves']} waves**. Average readiness {m['summary']['avg_readiness']}/100.", ""]
+    for w in m["waves"]:
+        cands = [x for x in m["candidates"] if x["wave"] == w["wave"]]
+        out.append(f"**Wave {w['wave']}**: {w['rationale']}")
+        for x in cands:
+            mem = ", ".join(f"{c.name(u['id'])}{c.cite(u['id'])}" for u in x["members"][:4])
+            extra = f" Owns {', '.join('`' + t + '`' for t in x['tables'][:3])}." if x["tables"] else ""
+            out.append(f"- **{x['name']}** (readiness {x['readiness']}): {mem}.{extra}"
+                       + (f" {x['note']}" if x.get("note") else ""))
+            c.hl(*[u["id"] for u in x["members"]])
+        out.append("")
+    data_seams = [s for s in m["seams"] if s["kind"] == "data"]
+    if data_seams:
+        out += ["**Resolve before moving**"] + [f"- `{s['label']}`: {s['detail']}{c.cite(s['id'])}" for s in data_seams]
+    return "\n".join(out)
+
+
 def _summary_answer(c: Ctx) -> str:
     g = c.g
     s = g.stats
@@ -464,6 +629,12 @@ def build_answer(g: CodeGraph, question: str, focus: Optional[str] = None) -> di
     elif intent == "table":
         tid = next(e for e in entities if g.nodes[e]["kind"] == "table")
         md = _table_answer(c, tid, question)
+    elif intent == "rules":
+        md = _rules_answer(c, entities, question)
+    elif intent == "crud":
+        md = _crud_answer(c, entities)
+    elif intent == "modernize":
+        md = _modernize_answer(c)
     elif intent == "cycles":
         md = _cycles_answer(c)
     elif intent == "dead":

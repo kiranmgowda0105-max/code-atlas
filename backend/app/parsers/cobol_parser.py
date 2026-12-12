@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .base import BaseParser, FileResult, RawEdge, extract_sql_tables, make_node
+from .base import BaseParser, FileResult, RawEdge, make_node, sql_edges
 
 PARA_RE = re.compile(r"^([A-Z0-9][A-Z0-9-]*)(\s+SECTION)?\s*\.\s*$")
 PERFORM_RE = re.compile(r"\bPERFORM\s+([A-Z0-9][A-Z0-9-]*)(?:\s+(?:THRU|THROUGH)\s+([A-Z0-9][A-Z0-9-]*))?")
@@ -148,11 +148,7 @@ class CobolParser(BaseParser):
             cm = CURSOR_RE.search(sql)
             if cm:
                 sql = cm.group(2)
-            reads, writes = extract_sql_tables(sql)
-            for t in reads - writes:
-                res.edges.append(RawEdge(src, "reads", ref={"type": "table", "name": t}, line=line0 + 1))
-            for t in writes:
-                res.edges.append(RawEdge(src, "writes", ref={"type": "table", "name": t}, line=line0 + 1))
+            res.edges.extend(sql_edges(src, sql, line0 + 1))
         return res
 
     def resolve(self, ref: dict, index) -> list[tuple[str, float]]:

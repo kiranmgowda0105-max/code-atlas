@@ -14,6 +14,7 @@ class CodeGraph:
         self.edges = edges
         self.files = files
         self.stats = stats
+        self.extras: dict = {}  # crud / rules / modernize, computed once at build time
         self.children: dict[str, list[str]] = defaultdict(list)
         self.out: dict[str, list[dict]] = defaultdict(list)
         self.inc: dict[str, list[dict]] = defaultdict(list)
@@ -81,4 +82,5 @@ class CodeGraph:
             "stats": self.stats,
             "nodes": list(self.nodes.values()),
             "edges": self.edges,
+            "extras": self.extras,
         }

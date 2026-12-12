@@ -23,7 +23,7 @@ def graph():
 
 def test_parses_all_languages(graph):
     langs = graph.stats["languages"]
-    assert set(langs) == {"java", "cobol", "python", "sql"}
+    assert set(langs) == {"java", "cobol", "python", "sql", "jcl"}
     assert graph.stats["files"] >= 25
     kinds = {n["kind"] for n in graph.nodes.values()}
     assert {"system", "module", "file", "class", "function", "paragraph", "table", "api"} <= kinds
