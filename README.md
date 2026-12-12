@@ -11,6 +11,8 @@
   <a href="#screenshots">Screenshots</a> ·
   <a href="docs/VIDEO_SCRIPT.md">Demo script</a> ·
   <a href="docs/PLAN.md">Improvement plan</a> ·
+  <a href="docs/UI.md">UI guide</a> ·
+  <a href="docs/INSPECTION.md">UI inspection</a> ·
   <a href="#team">Team</a>
 </p>
 
@@ -22,6 +24,7 @@
 ## Screenshots
 
 Captured from the current build at 1600×900. The pre-redesign screens are kept in [`docs/screenshots/before/`](docs/screenshots/before/) for comparison.
+The design rules (colour, type, layout, map encoding, writing) are in [docs/UI.md](docs/UI.md). What we audited, what we fixed, and what is still open are in [docs/INSPECTION.md](docs/INSPECTION.md).
 
 | Overview: what this system is and where to start | Impact across Java, DB2 and COBOL |
 |---|---|
@@ -184,8 +187,10 @@ Render's free tier sleeps. On load, the frontend pings `/health` and shows **"wa
 - **Regex/structure parsers instead of full grammars.** Tree-sitter or ANTLR would need native builds on the free tiers, and the COBOL grammars are heavy. Our parsers are comment- and string-aware, keep line numbers, and mark anything uncertain with confidence 0.6 instead of guessing silently.
 - **Tables as first-class nodes.** This is the only reliable bridge between COBOL batch and Java services in real banks, and the main reason the impact analysis crosses languages.
 - **In-memory store.** No database to provision. Analyses expire on restart. The UI notices and falls back to the sample.
-- **Client-side engine mirror.** The impact, insights, views, search and copilot logic are duplicated in TypeScript. That costs some code, but a judge's click-through can never fail on a sleeping free-tier server. Results are identical (checked against the backend: risk 95, 31 upstream, same first chain).
+- **Client-side engine mirror.** The impact, insights, views, search and copilot logic are duplicated in TypeScript. That costs some code, but a judge's click-through can never fail on a sleeping free-tier server. Results are identical (checked against the backend on the UniBank sample: risk 100, 33 upstream, same first chain).
 - **The LLM only rephrases.** This gives correctness over eloquence: every sentence traces to a graph fact and a line.
+- **Labels are decluttered like a map, not shrunk.** At class and function level there are 60–140 names on one screen. Labels grow as you zoom out and with how much a node is used, and a collision pass hides the minor ones until you zoom in or hover. Before this, labels were 4–6px on screen.
+- **Layouts don't animate node positions.** Animated layouts piled nodes up when highlight transitions ran at the same moment, so nodes are placed at once and only the camera moves.
 - **Function-level views fade instead of hiding during impact.** You keep the spatial context of the whole system while the blast radius is lit.
 - **Sample repo is purpose-built** (`samples/unibank`). It deliberately contains a Java↔Java cycle, a Python import cycle, one dead method, a dynamic COBOL `CALL`, and the `LOANS` table shared by Java, COBOL and Python. That makes every feature visible in a 2-minute demo.
 - **Monaco is bundled** (only Java, Python, SQL plus a custom COBOL tokenizer) instead of loaded from a CDN, so offline demos have syntax highlighting. It is code-split, so the landing page loads about 120 KB gzipped.

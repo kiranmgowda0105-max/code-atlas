@@ -6,7 +6,7 @@ import type { CodeGraph } from '../lib/engine/graph'
 import type { ImpactResult } from '../lib/types'
 import { LANG_COLORS, nodeColor } from '../lib/colors'
 import { LangBadge } from './LangIcon'
-import { Block, Figure, sentence } from './ui'
+import { Block, Figure, kindWord, sentence } from './ui'
 
 const RISK_TONE = (score: number) => (score >= 80 ? '#FF6B5E' : score >= 60 ? '#FF8F5E' : score >= 35 ? '#FFB547' : '#4ED19A')
 
@@ -178,7 +178,7 @@ function ImpactList({ graph, items, onPick }: { graph: CodeGraph; items: { id: s
             <button onClick={() => onPick(it.id)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-ink-700">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: n.kind === 'table' ? LANG_COLORS.sql : n.kind === 'api' ? LANG_COLORS.api : LANG_COLORS[n.language] }} />
               <span className="min-w-0 flex-1 truncate text-[13px] text-slate-200">{graph.displayName(it.id)}</span>
-              <span className="shrink-0 text-[11.5px] text-slate-500">{n.tags.includes('jcl-step') ? 'job step' : n.kind}</span>
+              <span className="shrink-0 text-[11.5px] text-slate-500">{n.tags.includes('jcl-step') ? 'job step' : kindWord(n.kind)}</span>
             </button>
           </li>
         )

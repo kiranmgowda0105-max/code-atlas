@@ -68,3 +68,9 @@ export function CodeRef({ file, line, onClick }: { file?: string | null; line?: 
 }
 
 export const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+const KIND_NAMES: Record<string, string> = { api: 'API route', paragraph: 'COBOL paragraph', table: 'Table' }
+/** A node kind as people say it: "API route", not "Api". */
+export const kindName = (k: string) => KIND_NAMES[k] ?? sentence(k)
+/** The same, for running text and lowercase meta columns: "function", "API route". */
+export const kindWord = (k: string) => (k === 'api' ? 'API route' : k)

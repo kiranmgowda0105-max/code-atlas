@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import type { Analysis } from '../lib/analysis'
 import type { Citation } from '../lib/types'
 import { LANG_COLORS, langName } from '../lib/colors'
-import { Block, CodeRef, Empty, Panel } from './ui'
+import { Block, CodeRef, Empty, Panel, kindWord } from './ui'
 
 const OP_STYLE: Record<string, { color: string; word: string }> = {
   C: { color: '#4ED19A', word: 'creates' },
@@ -122,7 +122,7 @@ export function DataPanel({ analysis, onCite, onHighlight }: {
             <div key={t.table} className="text-[12.5px]">
               <div className="flex items-baseline gap-2">
                 <span className="font-mono text-slate-100">{t.label}</span>
-                <span className="text-[11.5px] text-slate-500">{t.kind}</span>
+                <span className="text-[11.5px] text-slate-500">{kindWord(t.kind)}</span>
                 {t.flags.filter((f) => f !== 'multi-language writers').map((f) => <span key={f} className="text-[11.5px] text-slate-400">{f}</span>)}
               </div>
               <div className="mt-0.5 text-slate-400">

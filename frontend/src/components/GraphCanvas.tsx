@@ -6,6 +6,7 @@ import svg from 'cytoscape-svg'
 import type { CodeGraph } from '../lib/engine/graph'
 import type { View } from '../lib/types'
 import { EDGE_COLORS, langName, nodeColor } from '../lib/colors'
+import { kindWord } from './ui'
 import { Minimap } from './Minimap'
 
 let registered = false
@@ -496,7 +497,7 @@ export function GraphCanvas(p: Props) {
         <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-rule bg-ink-800 px-2.5 py-1.5 text-[12px] shadow-float" style={{ left: hover.x, top: hover.y - 8 }}>
           <div className="font-medium text-white">{p.graph.displayName(hn.id)}</div>
           <div className="mt-0.5 flex items-center gap-2 text-slate-400">
-            <span>{hn.tags.includes('jcl-step') ? 'job step' : hn.tags.includes('dataset') ? 'dataset' : hn.kind}</span><span>{langName(hn.language)}</span>
+            <span>{hn.tags.includes('jcl-step') ? 'job step' : hn.tags.includes('dataset') ? 'dataset' : kindWord(hn.kind)}</span><span>{langName(hn.language)}</span>
             {hn.file && <span className="font-mono text-slate-500">{hn.file.split('/').pop()}{hn.line_start ? `:${hn.line_start}` : ''}</span>}
           </div>
           <div className="mt-0.5 flex gap-3 text-slate-500"><span>{hn.metrics.fan_in} callers</span><span>{hn.metrics.fan_out} calls</span>{hn.loc ? <span>{hn.loc} lines</span> : null}</div>
