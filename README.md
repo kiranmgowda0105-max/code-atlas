@@ -9,7 +9,7 @@
   <a href="https://code-atlas-theta-ten.vercel.app"><b>Live demo</b></a> ·
   <a href="https://codeatlas-api-zke6.onrender.com/docs">API docs</a> ·
   <a href="#screenshots">Screenshots</a> ·
-  <a href="docs/VIDEO_SCRIPT.md">Demo script</a> ·
+  <a href="docs/VIDEO_SCRIPT.md">Demo script</a> (<a href="docs/VIDEO_SCRIPT.md#60-second-cut">60-second cut</a>) ·
   <a href="docs/PLAN.md">Improvement plan</a> ·
   <a href="docs/UI.md">UI guide</a> ·
   <a href="docs/INSPECTION.md">UI inspection</a> ·

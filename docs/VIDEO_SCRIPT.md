@@ -1,6 +1,6 @@
 # CodeAtlas: submission video script
 
-Target length: **3 minutes 30 seconds** (hard stop at 4:00). Every shot below is a state the app reaches with one click, mostly through the in-app **Tour**, so the recording never depends on hunting around the map.
+Target length: **3 minutes 30 seconds** (hard stop at 4:00). A [60-second cut](#60-second-cut) follows the full shot list. Every shot below is a state the app reaches with one click, mostly through the in-app **Tour**, so the recording never depends on hunting around the map.
 
 All numbers quoted are what the bundled UniBank Core sample shows today. Re-check them on screen before recording; if the sample changes, the numbers change.
 
@@ -29,6 +29,30 @@ All numbers quoted are what the bundled UniBank Core sample shows today. Re-chec
 | 9 | 2:40–3:05 | Click **Next**. Step 6: **Plan** panel, Payment service expanded. | "So what do we migrate first? CodeAtlas groups the code into six service candidates by the data they share, scores each one for readiness, and orders them into strangler-fig waves. Wave one is the payment API: nothing depends on it, so it moves with no knock-on changes. The mainframe batch comes later, with its readiness held down by the legacy runtime." |
 | 10 | 3:05–3:25 | Click **Next**. Step 7: **Ask** panel with the question answered. Click one citation chip. | "And anyone can ask in plain English. The answer comes from the graph, not from a model's memory, and every line cites a file. It works with no AI key at all. Add one, and it only rephrases." |
 | 11 | 3:25–3:30 | Click **Finish**, then **Export** to open the menu. Hold. | "Export the map and a written report for the proposal. CodeAtlas: survey the system before you change it." |
+
+## 60-second cut
+
+For social posts, a teaser, or a submission form with a one-minute limit. It tells the same story with one
+change (the interest formula) and three payoffs: impact, rules, plan. Voice-over is 107 words, about 45 seconds
+at 150 words a minute, which leaves room for the screens to breathe.
+
+**How to record it:** do one take through the **Tour** as in the full script, and cut steps 3 and 4 (JCL job,
+CRUD matrix) in the edit. Or record live and open **Rules** and **Plan** from the right-hand rail instead of
+pressing **Next**; for the last shot, open **Ask** and click the suggested question
+*Who creates, reads and updates the LOANS table?*
+
+| # | Time | Screen and action | Voice-over |
+|---|---|---|---|
+| 1 | 0:00–0:06 | Recording running, load the landing page. The logo draws, the headline rises, the impact screen unrolls. | "Bank systems are never one language. Change one line, and something two systems away breaks." |
+| 2 | 0:06–0:14 | Click **Open the UniBank demo**. The workspace settles in; click **Tour**, step 1, the module map. | "CodeAtlas maps COBOL, JCL, Java, Python and SQL into one graph, right in your browser." |
+| 3 | 0:14–0:30 | **Next**: impact of `LoanService.calcInterest`. Hold on the red chain, then the risk gauge. | "Change the interest formula in Java, and it shows what breaks first: 33 places, risk 100 out of 100, through the LOANS table into the nightly COBOL batch." |
+| 4 | 0:30–0:42 | **Rules**, the top finding: COBOL rounds half-up, Java half-even. | "It pulls the business rules out of the code, and catches that COBOL and Java round interest differently." |
+| 5 | 0:42–0:52 | **Plan**, service candidates and waves. Expand Payment service. | "Then it plans the migration: service candidates, scored for readiness, in waves you can defend." |
+| 6 | 0:52–1:00 | **Ask**, answer with citations; click one citation chip so the code opens. End on the logo or the landing hero. | "Every answer cites the file and the line. CodeAtlas: survey the system before you change it." |
+
+Edit notes: cut on the click, not after it, so each new screen lands with the next line. Let the music dip under
+shot 3; it carries the argument. Burn in captions (most teasers are watched muted), and use
+`docs/screenshots/light/06-impact.png` as the thumbnail.
 
 ## User stories behind the shots
 
