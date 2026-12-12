@@ -180,13 +180,13 @@ Width grows with the log of the call count.
 
 Labels must be readable as the map zooms out. Three rules in `GraphCanvas.tsx` handle that:
 
-1. **Zoom compensation**: label size is multiplied by `min(2.2, max(1, 0.9 / zoom))`, so a zoomed-out map keeps
+1. **Zoom compensation**: label size is multiplied by `min(3, max(1, 0.9 / zoom))`, so a zoomed-out map keeps
    readable labels instead of shrinking them to 4px.
 2. **Importance**: each node has an `imp` factor (0.86–1.45) from its number of callers; tables and modules get a
    bonus. Important names are drawn larger.
 3. **Decluttering**: after every zoom, layout and highlight change, labels are placed in priority order
    (selected, impacted, highlighted, then by importance). A label that would overlap one already placed, or would
-   render under 10.5px, is hidden. Hover any node to see its name.
+   render under 9.5px, is hidden. Hover any node to see its name.
 
 The selected node and the impact origin are always labelled.
 
@@ -194,6 +194,10 @@ The selected node and the impact origin are always labelled.
 
 - Force layout (`fcose`) with compound boxes for modules, files and classes. Hierarchical (`dagre`, left to
   right) and concentric are in the toolbar.
+- Group boxes size to their nodes, not to their nodes' labels (`compound-sizing-wrt-labels: exclude`); labels
+  grow when you zoom out, and boxes that followed them would swell into each other.
+- After the force layout, `separateGroups` pushes any overlapping top-level boxes apart, moving each box with
+  everything inside it.
 - Layouts place nodes at once; only the camera animates. Animated layouts can leave nodes piled up when highlight
   transitions run at the same moment (see INSPECTION.md, M-07).
 - `fitView` never zooms past a cap: 1.3 for a full fit, 0.95 when revealing one node with its neighbours, 0.85

@@ -61,7 +61,7 @@ const fs = (base: number) => (ele: cytoscape.NodeSingular) => {
   const k = EMPHASIS.some((c) => ele.hasClass(c)) ? Math.max(1.1, imp) : imp
   return Math.round(base * labelBoost * k * 10) / 10
 }
-const boostFor = (zoom: number) => Math.min(2.2, Math.max(1, 0.9 / zoom))
+const boostFor = (zoom: number) => Math.min(3, Math.max(1, 0.9 / zoom))
 const STYLE: cytoscape.Stylesheet[] = [
   {
     selector: 'node',
@@ -118,6 +118,9 @@ const STYLE: cytoscape.Stylesheet[] = [
       'border-width': 1,
       'border-style': 'dashed',
       padding: '16px',
+      // Labels grow as the map zooms out; if boxes sized to fit them they would swell
+      // after layout and overlap their neighbours.
+      'compound-sizing-wrt-labels': 'exclude',
       label: 'data(label)',
       'text-valign': 'top',
       'text-halign': 'center',
@@ -201,7 +204,7 @@ function declutter(cy: Core) {
       const px = parseFloat(String(n.style('font-size'))) * z
       const lit = PRIORITY.some(([c]) => n.hasClass(c))
       const keep = n.hasClass('origin') || n.hasClass('sel') // always labelled, even if crowded
-      if (!label || (px < 10.5 && !lit) || n.hasClass('faded')) { n.addClass('nolabel'); continue }
+      if (!label || (px < 9.5 && !lit) || n.hasClass('faded')) { n.addClass('nolabel'); continue }
       const w = Math.min(label.length * px * 0.62, maxW * z) + 8
       const h = px * 1.35
       const bb = n.renderedBoundingBox({ includeLabels: false, includeOverlays: false })
@@ -218,8 +221,57 @@ function declutter(cy: Core) {
   })
 }
 
+/**
+ * fcose keeps nodes apart but lets group boxes (module, file, class) overlap. This pass
+ * pushes overlapping top-level boxes and free nodes apart along the shorter axis until
+ * none overlap, moving each box with everything inside it.
+ */
+function separateGroups(cy: Core, gap = 18) {
+  const roots = cy.nodes().filter((n) => n.parent().empty()).toArray() as cytoscape.NodeSingular[]
+  // A box's own bounds are stale right after a layout, so measure what is inside it:
+  // the leaves, plus the 16px padding, plus room for the group title on top.
+  const items = roots.map((n) => {
+    if (!n.isParent()) {
+      const bb = n.boundingBox({ includeLabels: false, includeOverlays: false })
+      return { n, x1: bb.x1, y1: bb.y1, x2: bb.x2, y2: bb.y2, dx: 0, dy: 0 }
+    }
+    const bb = n.descendants().filter((d) => !d.isParent()).boundingBox({ includeLabels: false, includeOverlays: false })
+    return { n, x1: bb.x1 - 16, y1: bb.y1 - 16 - 22, x2: bb.x2 + 16, y2: bb.y2 + 16, dx: 0, dy: 0 }
+  })
+  for (let iter = 0; iter < 120; iter++) {
+    let moved = false
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j]
+        const ox = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) + gap
+        const oy = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) + gap
+        if (ox <= 0 || oy <= 0) continue
+        moved = true
+        const wa = (a.x2 - a.x1) * (a.y2 - a.y1), wb = (b.x2 - b.x1) * (b.y2 - b.y1)
+        const fa = wb / (wa + wb), fb = 1 - fa // the bigger box moves less
+        const push = (it: typeof a, x: number, y: number) => { it.x1 += x; it.x2 += x; it.y1 += y; it.y2 += y; it.dx += x; it.dy += y }
+        if (ox < oy) {
+          const dir = (b.x1 + b.x2) >= (a.x1 + a.x2) ? 1 : -1
+          push(a, -dir * ox * fa, 0); push(b, dir * ox * fb, 0)
+        } else {
+          const dir = (b.y1 + b.y2) >= (a.y1 + a.y2) ? 1 : -1
+          push(a, 0, -dir * oy * fa); push(b, 0, dir * oy * fb)
+        }
+      }
+    }
+    if (!moved) break
+  }
+  cy.batch(() => {
+    for (const it of items) {
+      if (!it.dx && !it.dy) continue
+      const leaves = it.n.isParent() ? it.n.descendants().filter((d) => !d.isParent()) : (it.n as unknown as cytoscape.NodeCollection)
+      leaves.shift({ x: it.dx, y: it.dy })
+    }
+  })
+}
+
 // Screen space taken by the overlays: breadcrumb and toolbar on top, title block and minimap at the bottom.
-const SAFE = { top: 56, bottom: 104 }
+const SAFE = { top: 100, bottom: 104 } // top clears the breadcrumb and the impact/highlight strip
 
 /** Fit to elements inside the area the overlays leave free, never zooming past `maxZoom`. */
 function fitView(cy: Core, eles: cytoscape.Collection, padding: number, duration = 450, maxZoom = 1.3) {
@@ -435,7 +487,10 @@ export function GraphCanvas(p: Props) {
     labelBoost = LAYOUT_BOOST
     cy.style().update()
     const lay = cy.layout(layoutOptions(layout, count))
-    lay.one('layoutstop', () => fitView(cy, cy.elements(), 40))
+    lay.one('layoutstop', () => {
+      if (layout === 'force') separateGroups(cy)
+      fitView(cy, cy.elements(), 40)
+    })
     try {
       lay.run()
     } catch {

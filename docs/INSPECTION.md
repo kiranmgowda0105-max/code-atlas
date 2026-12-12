@@ -10,8 +10,9 @@ cloned) and [`screenshots/after/`](screenshots/after/) (the app today).
 - Every screen and secondary state was captured headless in Chrome at 1600×900 (a 16:9 video frame) with the
   UniBank sample loaded: loading overlay, first paint, all eight inspector panels, empty states, command palette,
   shortcuts sheet, export menu, hover card, filters, the guided tour, and each scale level.
-- Label sizes on the map were measured, not eyeballed: the script reads the zoom and the computed font size after
-  the map settles and reports the size on screen.
+- Label sizes and box overlaps on the map were measured, not eyeballed: the script reads the zoom and the computed font size after
+  the map settles and reports the size on screen. A second script runs the layout three times per level and counts
+  overlapping group boxes.
 - Each screen was checked for six things:
   1. **Readable**: text at least 11px on screen; contrast on the dark sheets.
   2. **Clear hierarchy**: one obvious primary thing per view.
@@ -51,9 +52,10 @@ Run against the redesigned app on 12 December 2026.
 | M-01 | **Labels unreadable at class and function level.** Measured on screen: 10.5px at module, **5.7px** at class, **4.0px** at function. Most labels were below the cull threshold, so the map was unlabelled dots. ![before](screenshots/inspection/before-class-level.png) | High | **Fixed.** Labels grow as you zoom out (up to 2.2×) and with node importance. Now 13.9px, 10.7px and 8.2px on screen. Important names are drawn larger, and only names that fit are shown. ![after](screenshots/inspection/after-class-level.png) |
 | M-02 | Where labels were large enough, they overlapped (TransactionRepository over LoanRepository, dataset names on top of each other) | Medium | **Fixed.** Collision pass: labels placed in priority order (selected, impacted, highlighted, then most-used); overlapping minor labels hidden until you zoom in or hover. ![function level](screenshots/inspection/after-function-level.png) |
 | M-03 | Choosing a result in search zoomed to 1.6× on that node; at module level one table filled the map | Medium | **Fixed.** Reveal fits the node *and its neighbours*, capped at 0.95× |
-| M-04 | Fit-to-screen ignored the overlays; the title block and minimap covered nodes in the bottom corners | Medium | **Fixed.** `fitView` keeps a safe area clear of the breadcrumb, toolbar, title block and minimap |
+| M-04 | Fit-to-screen ignored the overlays; the title block and minimap covered nodes in the bottom corners, and the impact strip covered the top row | Medium | **Fixed.** `fitView` keeps a safe area clear of the breadcrumb, impact strip, toolbar, title block and minimap |
 | M-05 | **After running impact, a dozen unrelated nodes sat in a pile in the middle of the map.** This was in the landing page hero image. Cause: animated layouts queue a position animation per node, and the highlight style transitions starting at the same moment stalled them, so `layoutstop` never fired | High | **Fixed.** Layouts place nodes at once and only the camera animates. Checked: no two nodes closer than 12px (before: at least 18 such pairs) |
 | M-06 | Highlighted nodes zoomed to 1.2×, which made module-level nodes very large | Low | **Fixed.** Focus cap 0.85× |
+| M-08 | **Group boxes overlapped** at class and function level (model, tests, repository and service drawn on top of each other; 10–35 overlapping pairs per layout) ![before](screenshots/inspection/plan-highlight.png) | Medium | **Fixed.** Root cause: a box sizes itself to fit its children's labels, and labels grow as the map zooms out, so boxes swelled after the layout had placed them. Boxes now ignore label size, and a separation pass pushes any remaining overlaps apart. Measured over three layouts per level: 0 overlapping pairs at every level. Function level now shows about 30 names instead of 3 ![after](screenshots/inspection/after-function-level.png) |
 | M-07 | Small highlighted nodes (e.g. PaymentController from the Plan panel) kept tiny labels | Low | **Fixed.** Highlighted and impacted nodes never drop below normal label size |
 
 ### Panels and overlays
@@ -79,9 +81,8 @@ Run against the redesigned app on 12 December 2026.
 
 | # | Finding | Severity | Notes |
 |---|---|---|---|
-| O-01 | At class level, compound boxes (model, tests, repository, service) can overlap each other. Nodes do not overlap, but the boxes do ![plan highlight](screenshots/inspection/plan-highlight.png) | Medium | The force layout gives compound boxes no label space. Try `nodeDimensionsIncludeLabels` for parents only, or the hierarchical layout as the class-level default |
 | O-02 | In one long scripted session, the map stayed zoomed in after switching to function level. A copilot answer and a health check had run earlier in that session | Low | Not reproduced on a fresh page or after data flow (traced zoom over 4.4s: fits correctly). Watch for it |
-| O-03 | JCL dataset shapes in the batch view can touch when highlighted | Low | Same cause as O-01 |
+| O-03 | A node's label can still run over a neighbouring node (the collision pass checks labels against labels, not against nodes) | Low | Add node boxes to the collision pass |
 | O-04 | The workspace bundle is 3.2 MB (887 KB gzipped), mostly the Monaco editor | Medium | Load Monaco only when the Code panel opens |
 | O-05 | Neither the workspace nor the landing page was checked below 1280px wide | Medium | The three-column workspace needs a narrow layout or a "use a wider screen" notice |
 | O-06 | Colour contrast checked by eye only (slate-400 on ink-800 for meta text) | Low | Run an automated WCAG check |
