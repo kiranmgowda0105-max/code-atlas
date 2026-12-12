@@ -32,7 +32,7 @@ export function Minimap({ cy }: { cy: Core | null }) {
       nodes.forEach((n) => {
         if (n.isParent()) {
           const b = n.boundingBox()
-          ctx.strokeStyle = 'rgba(148,163,184,0.18)'
+          ctx.strokeStyle = 'rgba(141,164,191,0.25)'
           ctx.lineWidth = 1
           ctx.strokeRect(b.x1 * s + ox, b.y1 * s + oy, b.w * s, b.h * s)
           return
@@ -40,15 +40,15 @@ export function Minimap({ cy }: { cy: Core | null }) {
         const p = n.position()
         const faded = n.hasClass('faded')
         ctx.globalAlpha = faded ? 0.18 : 0.9
-        ctx.fillStyle = n.hasClass('up') ? '#f43f5e' : n.hasClass('down') ? '#f59e0b' : n.hasClass('hl') ? '#a78bfa' : n.data('color')
+        ctx.fillStyle = n.hasClass('up') ? '#FF6B5E' : n.hasClass('down') ? '#FFB547' : n.hasClass('hl') ? '#B49BFF' : n.data('color')
         ctx.beginPath()
         ctx.arc(p.x * s + ox, p.y * s + oy, Math.max(1.6, (n.data('size') || 20) * s * 0.35), 0, Math.PI * 2)
         ctx.fill()
       })
       ctx.globalAlpha = 1
       const ext = cy.extent()
-      ctx.strokeStyle = 'rgba(34,211,238,0.85)'
-      ctx.fillStyle = 'rgba(34,211,238,0.07)'
+      ctx.strokeStyle = 'rgba(95,180,255,0.9)'
+      ctx.fillStyle = 'rgba(95,180,255,0.08)'
       ctx.lineWidth = 1.2
       const rx = ext.x1 * s + ox
       const ry = ext.y1 * s + oy
@@ -79,7 +79,7 @@ export function Minimap({ cy }: { cy: Core | null }) {
   }
 
   return (
-    <div className="absolute bottom-3 right-3 z-10 overflow-hidden rounded-lg border border-white/10 bg-ink-900/80 shadow-panel backdrop-blur">
+    <div className="absolute bottom-3 right-3 z-10 overflow-hidden rounded-md border border-rule bg-ink-850/95 shadow-panel">
       <canvas
         ref={ref}
         style={{ width: W, height: H, cursor: 'crosshair', display: 'block' }}

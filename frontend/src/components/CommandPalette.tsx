@@ -33,8 +33,8 @@ export function CommandPalette({ open, graph, onClose, onPick }: { open: boolean
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-start justify-center bg-ink-950/60 px-4 pt-[14vh] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
           <motion.div initial={{ y: -10, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: -6, opacity: 0 }} transition={{ duration: 0.15 }}
-            className="glass-strong w-full max-w-xl overflow-hidden rounded-2xl" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 border-b border-white/[0.07] px-4">
+            className="glass-strong w-full max-w-xl overflow-hidden rounded-lg" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 border-b border-rule/60 px-4">
               <Search className="h-4 w-4 text-slate-500" />
               <input
                 ref={inputRef}
@@ -65,7 +65,7 @@ export function CommandPalette({ open, graph, onClose, onPick }: { open: boolean
               {q && !results.length && <div className="p-6 text-center text-sm text-slate-500">No nodes match “{q}”.</div>}
               {results.map((r, i) => (
                 <button key={r.id} onMouseEnter={() => setIdx(i)} onClick={() => pick(r.id)}
-                  className={clsx('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left', i === idx ? 'bg-cyan-400/10' : 'hover:bg-white/[0.03]')}>
+                  className={clsx('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left', i === idx ? 'bg-cyan-400/10' : 'hover:bg-ink-700')}>
                   <LangBadge language={r.language} kind={r.kind} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm text-slate-100">{r.display}</div>

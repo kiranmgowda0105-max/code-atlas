@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, Search, SlidersHorizontal, Map as MapIcon, Shapes } from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, FolderOpen, SlidersHorizontal, Shapes } from 'lucide-react'
 import clsx from 'clsx'
 import type { CodeGraph } from '../lib/engine/graph'
-import type { Level } from '../lib/types'
 import { EDGE_COLORS, EDGE_LABELS, LANG_COLORS, langName } from '../lib/colors'
 import { LangBadge } from './LangIcon'
 
@@ -42,24 +41,14 @@ function buildTree(files: string[]): TreeNode {
   return collapse(root)
 }
 
-const LEVELS: { id: Level; label: string }[] = [
-  { id: 'system', label: 'System' },
-  { id: 'module', label: 'Module' },
-  { id: 'class', label: 'Class' },
-  { id: 'function', label: 'Function' },
-]
-
 export function Sidebar({
-  graph, level, onLevel, filters, onFilters, activeFile, onOpenFile, onSearch,
+  graph, filters, onFilters, activeFile, onOpenFile,
 }: {
   graph: CodeGraph
-  level: Level
-  onLevel: (l: Level) => void
   filters: Filters
   onFilters: (f: Filters) => void
   activeFile: string | null
   onOpenFile: (path: string) => void
-  onSearch: () => void
 }) {
   const tree = useMemo(() => buildTree(graph.data.files), [graph])
   const fileLang = useMemo(() => {
@@ -73,7 +62,7 @@ export function Sidebar({
     for (const e of graph.edges) if (e.kind !== 'contains') m.set(e.kind, (m.get(e.kind) ?? 0) + 1)
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [graph])
-  const [open, setOpen] = useState({ tree: true, filters: true, legend: true })
+  const [open, setOpen] = useState({ tree: true, filters: false, legend: true })
 
   const toggleSet = (s: Set<string>, v: string) => {
     const n = new Set(s)
@@ -84,30 +73,8 @@ export function Sidebar({
 
   return (
     <aside className="flex h-full w-full flex-col overflow-hidden">
-      <div className="space-y-3 border-b border-white/[0.06] p-3">
-        <button onClick={onSearch} className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-ink-950/60 px-3 py-2 text-left text-sm text-slate-500 transition hover:border-cyan-400/30 hover:text-slate-300">
-          <Search className="h-3.5 w-3.5" />
-          <span className="flex-1">Search nodes…</span>
-          <span className="kbd">Ctrl K</span>
-        </button>
-        <div>
-          <div className="section-label mb-1.5 flex items-center gap-1.5"><MapIcon className="h-3 w-3" /> Zoom level</div>
-          <div className="grid grid-cols-4 gap-0.5 rounded-lg border border-white/10 bg-ink-950/60 p-0.5">
-            {LEVELS.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => onLevel(l.id)}
-                className={clsx('rounded-md px-1 py-1.5 text-[11px] font-medium transition', level === l.id ? 'bg-gradient-to-b from-cyan-400/25 to-violet-500/20 text-white shadow-[inset_0_0_0_1px_rgba(34,211,238,.35)]' : 'text-slate-400 hover:text-slate-200')}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <Section title={`Files · ${graph.data.files.length}`} open={open.tree} onToggle={() => setOpen((o) => ({ ...o, tree: !o.tree }))} icon={<Folder className="h-3 w-3" />}>
+        <Section title="Explorer" meta={`${graph.data.files.length} files`} open={open.tree} onToggle={() => setOpen((o) => ({ ...o, tree: !o.tree }))} icon={<Folder className="h-3.5 w-3.5" />}>
           <div className="pb-2">
             {[...tree.children.values()].sort(sortTree).map((c) => (
               <TreeRow key={c.path} node={c} depth={0} activeFile={activeFile} onOpenFile={onOpenFile} fileLang={fileLang} />
@@ -115,61 +82,63 @@ export function Sidebar({
           </div>
         </Section>
 
-        <Section title="Filters" open={open.filters} onToggle={() => setOpen((o) => ({ ...o, filters: !o.filters }))} icon={<SlidersHorizontal className="h-3 w-3" />}>
+        <Section title="Filters" open={open.filters} onToggle={() => setOpen((o) => ({ ...o, filters: !o.filters }))} icon={<SlidersHorizontal className="h-3.5 w-3.5" />}>
           <div className="space-y-3 px-3 pb-3">
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {langs.map(([l, n]) => (
-                <label key={l} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-0.5 text-xs text-slate-300 hover:bg-white/[0.03]">
+                <label key={l} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[13px] text-slate-300 hover:bg-ink-700">
                   <input type="checkbox" className="accent-cyan-400" checked={filters.languages.has(l)} onChange={() => onFilters({ ...filters, languages: toggleSet(filters.languages, l) })} />
                   <span className="h-2 w-2 rounded-full" style={{ background: LANG_COLORS[l] }} />
                   <span className="flex-1">{langName(l)}</span>
-                  <span className="font-mono text-[10px] text-slate-500">{n}</span>
+                  <span className="tabular text-[11px] text-slate-500">{n} files</span>
                 </label>
               ))}
             </div>
             <div>
-              <div className="mb-1.5 text-[11px] text-slate-500">Edge types</div>
+              <div className="mb-1.5 text-[12px] text-slate-400">Relationships</div>
               <div className="flex flex-wrap gap-1">
                 {edgeKinds.map(([k, n]) => {
                   const on = filters.edgeKinds.has(k)
                   return (
-                    <button key={k} onClick={() => onFilters({ ...filters, edgeKinds: toggleSet(filters.edgeKinds, k) })}
-                      className={clsx('inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[10.5px] transition', on ? 'border-white/15 bg-white/[0.05] text-slate-200' : 'border-white/5 text-slate-600 line-through')}>
-                      <span className="h-0.5 w-2.5 rounded" style={{ background: EDGE_COLORS[k] }} />{k}<span className="text-slate-500">{n}</span>
+                    <button key={k} onClick={() => onFilters({ ...filters, edgeKinds: toggleSet(filters.edgeKinds, k) })} aria-pressed={on}
+                      className={clsx('inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[11.5px] transition', on ? 'border-rule bg-ink-850 text-slate-200' : 'border-transparent text-slate-600 line-through')}>
+                      <span className="h-0.5 w-2.5 rounded" style={{ background: EDGE_COLORS[k] }} />{k}<span className="tabular text-slate-500">{n}</span>
                     </button>
                   )
                 })}
               </div>
             </div>
-            <label className="flex cursor-pointer items-center justify-between rounded-md px-1 text-xs text-slate-300">
-              <span>Hide low-confidence edges</span>
+            <label className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 text-[13px] text-slate-300">
+              <span>Hide guessed links</span>
               <button role="switch" aria-checked={filters.hideLowConfidence} onClick={() => onFilters({ ...filters, hideLowConfidence: !filters.hideLowConfidence })}
-                className={clsx('relative h-4 w-7 rounded-full transition', filters.hideLowConfidence ? 'bg-cyan-400/70' : 'bg-white/10')}>
-                <span className={clsx('absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all', filters.hideLowConfidence ? 'left-3.5' : 'left-0.5')} />
+                className={clsx('relative h-4 w-7 shrink-0 rounded-full transition', filters.hideLowConfidence ? 'bg-cyan-400' : 'bg-ink-600')}>
+                <span className={clsx('absolute top-0.5 h-3 w-3 rounded-full bg-paper transition-all', filters.hideLowConfidence ? 'left-3.5' : 'left-0.5')} />
               </button>
             </label>
           </div>
         </Section>
 
-        <Section title="Legend" open={open.legend} onToggle={() => setOpen((o) => ({ ...o, legend: !o.legend }))} icon={<Shapes className="h-3 w-3" />}>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 px-3 pb-3 text-[11px] text-slate-400">
+        <Section title="Legend" open={open.legend} onToggle={() => setOpen((o) => ({ ...o, legend: !o.legend }))} icon={<Shapes className="h-3.5 w-3.5" />}>
+          <div className="grid grid-cols-2 gap-x-2 gap-y-2 px-3 pb-3 text-[12px] text-slate-400">
             <LegendItem shape="rr" color={LANG_COLORS.java} label="Java class" />
+            <LegendItem shape="circle" color={LANG_COLORS.java} label="Method" />
             <LegendItem shape="hex" color={LANG_COLORS.cobol} label="COBOL paragraph" />
-            <LegendItem shape="circle" color={LANG_COLORS.python} label="Python function" />
-            <LegendItem shape="barrel" color={LANG_COLORS.sql} label="DB table" />
-            <LegendItem shape="tag" color={LANG_COLORS.api} label="REST API" />
             <LegendItem shape="cut" color={LANG_COLORS.cobol} label="Program / file" />
+            <LegendItem shape="step" color={LANG_COLORS.jcl} label="JCL job step" />
+            <LegendItem shape="rhomb" color={LANG_COLORS.dataset} label="Dataset" />
+            <LegendItem shape="barrel" color={LANG_COLORS.sql} label="DB2 table" />
+            <LegendItem shape="tag" color={LANG_COLORS.api} label="REST API" />
             {(['calls', 'performs', 'reads', 'writes'] as const).map((k) => (
               <span key={k} className="flex items-center gap-2">
-                <svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke={EDGE_COLORS[k]} strokeWidth="2" strokeDasharray={k === 'reads' ? '4 2' : undefined} /></svg>
+                <svg width="18" height="6" aria-hidden><line x1="0" y1="3" x2="18" y2="3" stroke={EDGE_COLORS[k]} strokeWidth="2" strokeDasharray={k === 'reads' ? '4 2' : undefined} /></svg>
                 {EDGE_LABELS[k]}
               </span>
             ))}
             <span className="col-span-2 flex items-center gap-2">
-              <svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="#64748b" strokeWidth="2" strokeDasharray="3 3" /></svg>
-              heuristic link (confidence 0.6)
+              <svg width="18" height="6" aria-hidden><line x1="0" y1="3" x2="18" y2="3" stroke="#7F97B4" strokeWidth="2" strokeDasharray="3 3" /></svg>
+              Guessed link (name match only)
             </span>
-            <span className="col-span-2 mt-1 text-[10.5px] text-slate-500">Size = fan-in · double-click to drill down</span>
+            <span className="col-span-2 text-[11.5px] text-slate-500">Bigger shapes have more dependents. Double-click to open a node.</span>
           </div>
         </Section>
       </div>
@@ -188,7 +157,7 @@ function TreeRow({ node, depth, activeFile, onOpenFile, fileLang }: { node: Tree
     const lang = fileLang.get(node.file) ?? 'unknown'
     return (
       <button onClick={() => onOpenFile(node.file!)} title={node.file}
-        className={clsx('flex w-full items-center gap-1.5 py-[3px] pr-2 text-left text-[12px] transition', activeFile === node.file ? 'bg-cyan-400/10 text-white' : 'text-slate-400 hover:bg-white/[0.03] hover:text-slate-200')}
+        className={clsx('flex w-full items-center gap-1.5 py-1 pr-2 text-left text-[13px] transition', activeFile === node.file ? 'bg-cyan-400/15 text-white shadow-[inset_2px_0_0_#5FB4FF]' : 'text-slate-400 hover:bg-ink-700 hover:text-slate-200')}
         style={{ paddingLeft: 12 + depth * 12 }}>
         <LangBadge language={lang} />
         <span className="truncate">{node.name}</span>
@@ -197,7 +166,7 @@ function TreeRow({ node, depth, activeFile, onOpenFile, fileLang }: { node: Tree
   }
   return (
     <div>
-      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-1 py-[3px] pr-2 text-left text-[12px] text-slate-300 hover:bg-white/[0.03]" style={{ paddingLeft: 8 + depth * 12 }}>
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-1 py-1 pr-2 text-left text-[13px] text-slate-300 hover:bg-ink-700" style={{ paddingLeft: 8 + depth * 12 }}>
         {open ? <ChevronDown className="h-3 w-3 text-slate-500" /> : <ChevronRight className="h-3 w-3 text-slate-500" />}
         {open ? <FolderOpen className="h-3.5 w-3.5 text-slate-500" /> : <Folder className="h-3.5 w-3.5 text-slate-500" />}
         <span className="truncate">{node.name}</span>
@@ -207,12 +176,13 @@ function TreeRow({ node, depth, activeFile, onOpenFile, fileLang }: { node: Tree
   )
 }
 
-function Section({ title, open, onToggle, icon, children }: { title: string; open: boolean; onToggle: () => void; icon: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, meta, open, onToggle, icon, children }: { title: string; meta?: string; open: boolean; onToggle: () => void; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="border-b border-white/[0.05]">
-      <button onClick={onToggle} className="section-label flex w-full items-center gap-1.5 px-3 py-2.5 hover:text-slate-300">
+    <div className="border-b border-rule/60">
+      <button onClick={onToggle} aria-expanded={open} className="section-label flex w-full items-center gap-2 px-3 py-2.5 hover:text-slate-200">
         {icon}
         <span className="flex-1 text-left">{title}</span>
+        {meta && <span className="text-[11px] font-normal text-slate-500">{meta}</span>}
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
       </button>
       {open && children}
@@ -231,6 +201,8 @@ function LegendItem({ shape, color, label }: { shape: string; color: string; lab
         {shape === 'barrel' && <path d="M2 3 Q8 0 14 3 L14 11 Q8 14 2 11 Z" {...s} />}
         {shape === 'tag' && <path d="M1.5 2 L11 2 L15 7 L11 12 L1.5 12 Z" {...s} />}
         {shape === 'cut' && <path d="M4 2 L12 2 L15 5 L15 9 L12 12 L4 12 L1 9 L1 5 Z" {...s} />}
+        {shape === 'step' && <rect x="0.8" y="3.5" width="14.4" height="7" rx="2" {...s} />}
+        {shape === 'rhomb' && <path d="M4 3 L15.2 3 L12 11 L0.8 11 Z" {...s} />}
       </svg>
       {label}
     </span>

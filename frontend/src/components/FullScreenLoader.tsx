@@ -2,12 +2,12 @@ import { Logo } from './Logo'
 
 export function FullScreenLoader({ label }: { label: string }) {
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-5 bg-ink-950">
-      <div className="relative">
-        <div className="absolute inset-0 rounded-full bg-cyan-400/30 animate-pulseRing" />
-        <Logo size={44} />
+    <div className="blueprint flex h-screen flex-col items-center justify-center gap-4">
+      <Logo size={40} />
+      <div className="flex items-center gap-2 text-sm text-slate-400">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+        {label}
       </div>
-      <div className="text-sm text-slate-400">{label}…</div>
     </div>
   )
 }

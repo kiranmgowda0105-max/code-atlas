@@ -65,7 +65,7 @@ export function deadCode(g: CodeGraph): Insights['dead_code'] {
     if (n.kind !== 'function' && n.kind !== 'paragraph') continue
     if (g.isTest(id)) continue
     if (ENTRY_NAMES.has(n.label) || n.label.startsWith('__') || n.label.startsWith('test')) continue
-    if (n.tags.some((t) => ENTRY_TAGS.has(t))) continue
+    if (n.tags.some((t) => ENTRY_TAGS.has(t)) || n.tags.includes('jcl-step')) continue
     if ((g.inc.get(id) ?? []).some((e) => e.kind === 'calls' || e.kind === 'performs')) continue
     if ((g.out.get(id) ?? []).some((e) => e.kind === 'exposes')) continue
     const p = n.parent ? g.nodes.get(n.parent) : undefined

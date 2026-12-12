@@ -25,8 +25,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => dismiss(id), kind === 'error' ? 6500 : 4000)
   }, [])
   const icons = {
-    success: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
-    error: <AlertTriangle className="h-4 w-4 text-rose-400" />,
+    success: <CheckCircle2 className="h-4 w-4 text-lang-sql" />,
+    error: <AlertTriangle className="h-4 w-4 text-breach" />,
     info: <Info className="h-4 w-4 text-cyan-400" />,
   }
   return (
@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40 }}
-              className="glass-strong pointer-events-auto flex items-start gap-3 rounded-xl p-3"
+              className="glass-strong pointer-events-auto flex items-start gap-3 rounded-md p-3"
               role="status"
             >
               <div className="mt-0.5">{icons[t.kind]}</div>

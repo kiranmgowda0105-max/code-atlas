@@ -16,6 +16,7 @@ export interface GNode {
   flags: string[]
   tags: string[]
   signature?: string | null
+  step_order?: number
 }
 
 export interface GEdge {
@@ -25,6 +26,8 @@ export interface GEdge {
   confidence: number
   weight: number
   line?: number | null
+  /** SQL / dataset operations on a reads/writes edge: subset of "CRUD" */
+  ops?: string
 }
 
 export interface Stats {
@@ -47,6 +50,66 @@ export interface GraphData {
   edges: GEdge[]
   files: string[]
   sources?: Record<string, string>
+  extras?: Extras
+}
+
+// ------------------------------------------------------------ modernization views
+export interface CrudEvidence { node_id: string; label: string; ops: string; file?: string | null; line?: number | null }
+export interface CrudMatrix {
+  programs: { id: string; label: string; language: string; kind: string; file?: string | null }[]
+  tables: { id: string; label: string; kind: 'table' | 'dataset' }[]
+  cells: { program: string; table: string; ops: string; evidence: CrudEvidence[] }[]
+  per_table: { table: string; label: string; kind: 'table' | 'dataset'; creators: string[]; readers: string[]; updaters: string[]; deleters: string[]; writer_languages: string[]; flags: string[] }[]
+}
+export interface Rule {
+  id: string
+  node_id: string
+  owner: string
+  language: string
+  category: string
+  text: string
+  code: string
+  file?: string | null
+  line: number
+  line_end: number
+  technical: boolean
+  tables: string[]
+  rows?: { when: string; then: string[] }[]
+  rounding?: string | null
+}
+export interface RuleSet {
+  rules: Rule[]
+  duplicates: { rules: string[]; similarity: number; title: string; notes: string[] }[]
+  constant_clashes: { value: string; languages: string[]; title: string; uses: { value: string; name: string; language: string; file: string; line: number; node_id: string }[] }[]
+  summary: { total: number; business: number; by_category: Record<string, number> }
+}
+export interface ModUnit { id: string; label: string; language: string; kind: string; readiness: number; factors: { label: string; delta: number }[]; strategy: string; candidate?: string | null; citation?: Citation | null }
+export interface ModCandidate {
+  id: string
+  name: string
+  members: { id: string; label: string; language: string }[]
+  tables: string[]
+  table_ids: string[]
+  apis: string[]
+  batch_steps: string[]
+  languages: string[]
+  readiness: number
+  contended_tables: { table: string; writers: string[] }[]
+  wave: number
+  depends_on: string[]
+  note?: string
+}
+export interface ModernizePlan {
+  candidates: ModCandidate[]
+  units: ModUnit[]
+  waves: { wave: number; candidates: string[]; names: string[]; rationale: string }[]
+  seams: { kind: 'api' | 'batch' | 'data'; id: string; label: string; detail: string }[]
+  summary: { units: number; candidates: number; waves: number; avg_readiness: number }
+}
+export interface Extras {
+  crud?: CrudMatrix | null
+  rules?: RuleSet | null
+  modernize?: ModernizePlan | null
 }
 
 export interface ViewNode extends GNode {

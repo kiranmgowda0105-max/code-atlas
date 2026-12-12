@@ -70,15 +70,24 @@ export function extractEntities(g: CodeGraph, question: string, focus?: string |
   return found
 }
 
+const RULES_RE = /\brules?\b|business logic|formula|how is .* (calculated|computed|derived)|calculat|threshold|policy|validation/
+const CRUD_RE = /\bcrud\b|matrix|who (creates|deletes|inserts)|which programs? (create|insert|delete|update)/
+const MODERN_RE = /migrat|moderni[sz]|micro-?service|strangler|rewrite|re-?platform|decompos|what should we (move|migrate|split)|move .* first|roadmap/
+const RULE_WORDS = new Set('rule rules business logic formula calculation calculated computed threshold thresholds policy validation validations show list what where applied'.split(' '))
+
 export function detectIntent(q: string, entities: string[], g: CodeGraph): string {
   const l = q.toLowerCase()
+  if (MODERN_RE.test(l)) return 'modernize'
+  if (CRUD_RE.test(l)) return 'crud'
+  if (RULES_RE.test(l)) return 'rules'
+
   if (/circular|cycle/.test(l)) return 'cycles'
   if (/dead code|unused|never called|unreferenced|dead/.test(l)) return 'dead'
   if (/summar|overview|new developer|onboard|architecture|at a glance|what does this (system|repo|codebase)/.test(l)) return 'summary'
   if (/break|impact|affect|if i (change|modify|edit|refactor)|safe to|risk|ripple/.test(l)) return entities.length ? 'impact' : 'summary'
   const tables = entities.filter((e) => g.node(e).kind === 'table')
   if (tables.length && /writ|updat|insert|modif|read|touch|use|access/.test(l)) return 'table'
-  if (/batch|nightly|cobol|jcl|job/.test(l)) return 'batch'
+  if (/batch|nightly|cobol|jcl|\bjobs?\b/.test(l) || entities.some((e) => g.node(e).tags.includes('jcl-job'))) return 'batch'
   if (/who calls|callers|called by|used by|where is .* used|depends on/.test(l) && entities.length) return 'callers'
   if (entities.length) return 'explain'
   return 'summary'
@@ -240,8 +249,51 @@ function deadAnswer(c: Ctx): string {
   return out.join('\n')
 }
 
+const DIFF_RE = /differ|disagree|mismatch|inconsisten|conflict|duplicat|clash|same (rule|logic|formula|calculation)|in both/
+
+/** A JCL job explained step by step: what each step runs, what it reads and writes, when it is skipped. */
+function jobAnswer(c: Ctx, jobId: string): string {
+  const g = c.g
+  const job = g.node(jobId)
+  const steps = (g.children.get(jobId) ?? []).filter((x) => g.node(x).tags.includes('jcl-step'))
+    .sort((a, b) => (g.node(a).step_order ?? 0) - (g.node(b).step_order ?? 0))
+  const sched = new Map((g.data.extras?.rules?.rules ?? []).filter((r) => r.category === 'scheduling').map((r) => [r.node_id, r.text]))
+  c.hl(jobId, ...steps)
+  const langs = [...new Set(steps.flatMap((s) => (g.out.get(s) ?? []).filter((e) => e.kind === 'calls').map((e) => L(g.node(e.target).language))))].sort()
+  const out = [`### Batch job \`${job.label}\`${c.cite(jobId)}`, '',
+    `${steps.length} steps run in order${langs.length ? `, handing work between ${langs.join(' and ')}` : ''}.`, '']
+  steps.forEach((sid, i) => {
+    const sn = g.node(sid)
+    const es = g.out.get(sid) ?? []
+    const runs = es.filter((e) => e.kind === 'calls').map((e) => e.target)
+    const reads = es.filter((e) => e.kind === 'reads').map((e) => g.node(e.target).label)
+    const writes = es.filter((e) => e.kind === 'writes').map((e) => g.node(e.target).label)
+    const sig = sn.signature ?? ''
+    const pgm = sig.includes('PGM=') ? sig.split('PGM=').pop() : ''
+    const what = runs.length ? `runs ${runs.map((r) => c.name(r)).join(', ')}` : pgm ? `runs the \`${pgm}\` utility` : 'runs'
+    let line = `${i + 1}. **${sn.label}** ${what}${c.cite(sid)}`
+    const io: string[] = []
+    if (reads.length) io.push('reads ' + reads.map((x) => `\`${x}\``).join(', '))
+    if (writes.length) io.push('writes ' + writes.map((x) => `\`${x}\``).join(', '))
+    if (io.length) line += '; ' + io.join(' and ')
+    if (sched.has(sid)) line += `. _${sched.get(sid)}_`
+    out.push(line)
+    c.hl(...runs)
+  })
+  const temps = [...new Set(steps.flatMap((s) => (g.out.get(s) ?? []).map((e) => g.node(e.target).label).filter((l) => l.startsWith('&&'))))].sort()
+  if (temps.length) out.push('', `Temporary datasets (${temps.map((t) => `\`${t}\``).join(', ')}) only live for the run: they pass data from one step to the next.`)
+  out.push('', 'Select any step and press **I** to see what a failure there would hold up.')
+  return out.join('\n')
+}
+
 function batchAnswer(c: Ctx, q: string): string {
   const g = c.g
+  const jobs = [...g.nodes.values()].filter((n) => n.tags.includes('jcl-job'))
+  if (jobs.length) {
+    const ql = q.toLowerCase()
+    const hit = jobs.find((j) => ql.includes(j.label.toLowerCase()))
+    if (hit || /\bjobs?\b|jcl|schedul|nightly|step/.test(ql)) return jobAnswer(c, (hit ?? jobs[0]).id)
+  }
   const words = (q.match(/[A-Za-z]{4,}/g) ?? []).map((w) => w.toLowerCase()).filter((w) => !STOP.has(w))
   const sources = g.data.sources ?? {}
   const programs = [...g.nodes.values()].filter((n) => n.language === 'cobol' && n.kind === 'file' && !n.tags.includes('copybook'))
@@ -366,6 +418,114 @@ function summaryAnswer(c: Ctx): string {
   return out.join('\n')
 }
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const RULE_ORDER = ['calculation', 'decision table', 'validation', 'fallback', 'scoring', 'threshold', 'scheduling', 'guard', 'condition']
+
+function rulesAnswer(c: Ctx, entities: string[], q: string): string {
+  const g = c.g
+  const data = g.data.extras?.rules
+  if (!data) return 'No business rules were extracted for this codebase.'
+  const rules = data.rules.filter((r) => !r.technical)
+  const byId = new Map(data.rules.map((r) => [r.id, r]))
+  if (DIFF_RE.test(q.toLowerCase()) && (data.duplicates.length || data.constant_clashes.length)) {
+    const n = data.duplicates.length + data.constant_clashes.length
+    const out = ['### Business rules that disagree across languages', '',
+      `${n} places where the same rule or value is implemented more than once. A rewrite that ports only one copy changes behaviour.`, '']
+    for (const d of data.duplicates) {
+      out.push(`**${d.title}**`)
+      for (const id of d.rules.slice(0, 3)) {
+        const r = byId.get(id)
+        if (!r) continue
+        out.push(`- ${c.name(r.node_id)}: ${r.text}${c.cite(r.node_id, r.line)}`)
+        c.hl(r.node_id)
+      }
+      for (const note of d.notes.slice(1, 2)) out.push(`- _${note}_`)
+      out.push('')
+    }
+    for (const k of data.constant_clashes) {
+      out.push(`**\`${k.value}\` is hard-coded in ${k.uses.length} places**: ` + k.uses.slice(0, 3).map((u) => `\`${u.name}\` (${L(u.language)})${c.cite(u.node_id, u.line)}`).join(', '))
+    }
+    out.push('', 'Open the **Rules** tab to read each rule next to its code.')
+    return out.join('\n')
+  }
+  entities = entities.filter((e) => !['module', 'system'].includes(g.node(e).kind))
+  const scope = new Set<string>()
+  for (const e of entities) {
+    scope.add(e)
+    for (const d of g.descendants(e)) scope.add(d)
+    if (['function', 'paragraph'].includes(g.node(e).kind)) for (const a of g.ancestors(e)) scope.add(a)
+  }
+  let picked = scope.size ? rules.filter((r) => scope.has(r.node_id)) : []
+  const fromScope = picked.length > 0
+  if (!picked.length) {
+    const words = (q.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !STOP.has(w) && !RULE_WORDS.has(w))
+    picked = rules.filter((r) => words.some((w) => (r.text + ' ' + r.owner).toLowerCase().includes(w.replace(/s$/, ''))))
+  }
+  const title = fromScope ? `Business rules in ${entities.slice(0, 2).map((e) => c.name(e)).join(', ')}` : picked.length ? 'Business rules matching your question' : 'Business rules found in the code'
+  const rank = (cat: string) => (RULE_ORDER.includes(cat) ? RULE_ORDER.indexOf(cat) : 99)
+  if (!picked.length) picked = [...rules].sort((a, b) => rank(a.category) - rank(b.category)).slice(0, 10)
+  const out = [`### ${title}`, '', `${data.summary.business} business rules were extracted deterministically from the source. Each one links to its line.`, '']
+  for (const r of picked.slice(0, 12)) {
+    out.push(`- **${cap(r.category)}** in ${c.name(r.node_id)}: ${r.text}${c.cite(r.node_id, r.line)}`)
+    c.hl(r.node_id)
+  }
+  if (data.duplicates.length) {
+    out.push('', '**Logic that exists in more than one language**')
+    for (const d of data.duplicates.slice(0, 3)) {
+      const owners = d.rules.slice(0, 2).map((i) => byId.get(i)).filter(Boolean).map((r) => `${c.name(r!.node_id)}${c.cite(r!.node_id, r!.line)}`).join(' and ')
+      out.push(`- ${d.title}: ${owners}. ${(d.notes.slice(1, 2).length ? d.notes.slice(1, 2) : d.notes.slice(0, 1)).join(' ')}`)
+    }
+  }
+  if (data.constant_clashes.length) {
+    out.push('', '**Hard-coded values repeated across languages**')
+    for (const k of data.constant_clashes.slice(0, 3)) out.push(`- \`${k.value}\`: ${k.uses.slice(0, 3).map((u) => `\`${u.name}\` (${L(u.language)})${c.cite(u.node_id, u.line)}`).join(', ')}`)
+  }
+  return out.join('\n')
+}
+
+function crudAnswer(c: Ctx, entities: string[]): string {
+  const g = c.g
+  const m = g.data.extras?.crud
+  if (!m) return 'No CRUD matrix is available for this codebase.'
+  const tables = entities.filter((e) => g.node(e).kind === 'table')
+  const rows = m.per_table.filter((t) => !tables.length || tables.includes(t.table))
+  const out = ['### Create / read / update / delete by table', '']
+  const word: [keyof (typeof rows)[number], string][] = [['creators', 'Creates (C)'], ['readers', 'Reads (R)'], ['updaters', 'Updates (U)'], ['deleters', 'Deletes (D)']]
+  for (const t of rows.slice(0, 6)) {
+    c.hl(t.table)
+    out.push(`**\`${t.label}\`**${c.cite(t.table)}${t.flags.length ? ': ' + t.flags.join(', ') : ''}`)
+    for (const [k, w] of word) {
+      const list = t[k] as string[]
+      if (list.length) {
+        out.push(`- ${w}: ${list.slice(0, 5).map((p) => `${c.name(p)}${c.cite(p)}`).join(', ')}`)
+        c.hl(...list.slice(0, 5))
+      }
+    }
+    out.push('')
+  }
+  out.push('Open the **Data** tab for the full matrix, with every cell linked to its SQL statement.')
+  return out.join('\n')
+}
+
+function modernizeAnswer(c: Ctx): string {
+  const m = c.g.data.extras?.modernize
+  if (!m) return 'No modernization plan could be computed for this codebase.'
+  const out = ['### Suggested migration order (strangler fig)', '', `${m.summary.units} units grouped into **${m.summary.candidates} service candidates** over **${m.summary.waves} waves**. Average readiness ${m.summary.avg_readiness}/100.`, '']
+  for (const w of m.waves) {
+    out.push(`**Wave ${w.wave}**: ${w.rationale}`)
+    for (const x of m.candidates.filter((k) => k.wave === w.wave)) {
+      const mem = x.members.slice(0, 4).map((u) => `${c.name(u.id)}${c.cite(u.id)}`).join(', ')
+      const owns = x.tables.length ? ` Owns ${x.tables.slice(0, 3).map((t) => '`' + t + '`').join(', ')}.` : ''
+      out.push(`- **${x.name}** (readiness ${x.readiness}): ${mem}.${owns}${x.note ? ' ' + x.note : ''}`)
+      c.hl(...x.members.map((u) => u.id))
+    }
+    out.push('')
+  }
+  const data = m.seams.filter((s) => s.kind === 'data')
+  if (data.length) out.push('**Resolve before moving**', ...data.map((s) => `- \`${s.label}\`: ${s.detail}${c.cite(s.id)}`))
+  return out.join('\n')
+}
+
 export function answer(g: CodeGraph, question: string, focus?: string | null): Answer {
   const c = new Ctx(g)
   const entities = extractEntities(g, question, focus)
@@ -374,6 +534,9 @@ export function answer(g: CodeGraph, question: string, focus?: string | null): A
   let md: string
   if (intent === 'impact' && primary) md = impactAnswer(c, primary)
   else if (intent === 'table') md = tableAnswer(c, entities.find((e) => g.node(e).kind === 'table')!, question)
+  else if (intent === 'rules') md = rulesAnswer(c, entities, question)
+  else if (intent === 'crud') md = crudAnswer(c, entities)
+  else if (intent === 'modernize') md = modernizeAnswer(c)
   else if (intent === 'cycles') md = cyclesAnswer(c)
   else if (intent === 'dead') md = deadAnswer(c)
   else if (intent === 'batch') md = batchAnswer(c, question)

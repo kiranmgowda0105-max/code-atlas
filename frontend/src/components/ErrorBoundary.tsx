@@ -30,8 +30,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.props.full) {
       return (
         <div className="flex h-full min-h-screen items-center justify-center bg-ink-950 p-8">
-          <div className="glass max-w-md rounded-2xl p-8 text-center">
-            <AlertTriangle className="mx-auto h-8 w-8 text-amber-400" />
+          <div className="glass max-w-md rounded-lg p-8 text-center">
+            <AlertTriangle className="mx-auto h-8 w-8 text-signal" />
             <h2 className="mt-4 text-lg font-semibold text-white">Something went sideways</h2>
             <p className="mt-2 text-sm text-slate-400">The view hit an unexpected error. Your analysis is safe.</p>
             <div className="mt-6 flex justify-center gap-2">
@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <AlertTriangle className="h-6 w-6 text-amber-400" />
+        <AlertTriangle className="h-6 w-6 text-signal" />
         <div className="text-sm text-slate-300">{this.props.label ?? 'This panel'} hit a snag.</div>
         <button className="btn-outline text-xs" onClick={this.reset}>
           <RotateCcw className="h-3.5 w-3.5" /> Reload panel

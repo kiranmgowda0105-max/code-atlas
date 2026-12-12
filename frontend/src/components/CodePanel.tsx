@@ -89,7 +89,7 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
   if (!target) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/10 ring-1 ring-cyan-400/25"><MousePointerClick className="h-5 w-5 text-cyan-300" /></div>
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-400/10 ring-1 ring-cyan-400/25"><MousePointerClick className="h-5 w-5 text-cyan-300" /></div>
         <div className="text-sm font-medium text-slate-200">Click any node to open its code</div>
         <div className="max-w-[260px] text-xs text-slate-500">The editor scrolls to the exact lines. Click inside the code and the matching node lights up on the map.</div>
       </div>
@@ -100,7 +100,7 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
   const lang = languageFor(target.file)
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-rule/60 px-3 py-2">
         <FileCode2 className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         <div className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-slate-300" title={target.file}>
           {target.file.split('/').slice(0, -1).join('/')}/<span className="text-white">{target.file.split('/').pop()}</span>
@@ -119,11 +119,11 @@ export function CodePanel({ analysis, target, onLineSelect }: { analysis: Analys
             }).catch(() => undefined)
           }}
         >
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? <Check className="h-3.5 w-3.5 text-lang-sql" /> : <Copy className="h-3.5 w-3.5" />}
         </button>
       </div>
       {node && (
-        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.015] px-3 py-1.5 text-[11px] text-slate-400">
+        <div className="flex items-center gap-2 border-b border-rule/60 bg-ink-850 px-3 py-1.5 text-[11px] text-slate-400">
           <span className="truncate font-mono text-cyan-200">{node.signature ?? analysis.graph.displayName(node.id)}</span>
           <span className="ml-auto shrink-0">in {node.metrics.fan_in} · out {node.metrics.fan_out} · cx {node.metrics.complexity}</span>
         </div>

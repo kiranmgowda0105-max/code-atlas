@@ -1,9 +1,10 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans-condensed/500.css';
+@import '@fontsource/ibm-plex-sans-condensed/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 
 @tailwind base;
 @tailwind components;
@@ -11,7 +12,12 @@
 
 :root {
   color-scheme: dark;
-  --bg: #04060d;
+  --ink: #0d1a2b;
+  --sheet: #13243b;
+  --rule: #294566;
+  --paper: #e8eff7;
+  --survey: #5fb4ff;
+  --signal: #ffb547;
 }
 
 html,
@@ -21,104 +27,141 @@ body,
 }
 
 body {
-  @apply bg-ink-950 text-slate-200 font-sans antialiased;
-  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  @apply bg-ink-900 text-slate-200 font-sans antialiased;
+  font-size: 14px;
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.3);
+  background: rgba(95, 180, 255, 0.3);
+}
+
+:focus-visible {
+  outline: 2px solid var(--survey);
+  outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  scrollbar-color: rgba(141, 164, 191, 0.3) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(141, 164, 191, 0.25);
   border-radius: 8px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Blueprint paper: a fine 16px grid with a heavier rule every 80px. */
+.blueprint {
+  background-color: #0e1d31;
+  background-image:
+    linear-gradient(rgba(95, 180, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 180, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(95, 180, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 180, 255, 0.032) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  background-position: -1px -1px;
+}
+
 @layer components {
+  /* Panels are sheets divided by rules, not floating glass cards. */
   .glass {
-    @apply bg-ink-900/70 backdrop-blur-xl border border-white/[0.07] shadow-panel;
+    @apply bg-ink-800 border border-rule/70 shadow-panel;
   }
   .glass-strong {
-    @apply bg-ink-850/90 backdrop-blur-2xl border border-white/[0.08] shadow-panel;
+    @apply bg-ink-800 border border-rule shadow-float;
+  }
+  .sheet {
+    @apply bg-ink-800 border border-rule/70;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60;
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors duration-150 select-none disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70;
   }
   .btn-primary {
-    @apply btn text-ink-950 bg-gradient-to-r from-cyan-400 to-violet-400 hover:brightness-110 shadow-glow;
+    @apply btn bg-cyan-400 text-ink-950 hover:bg-cyan-300;
   }
   .btn-ghost {
-    @apply btn text-slate-300 hover:text-white hover:bg-white/[0.06];
+    @apply btn text-slate-300 hover:text-white hover:bg-ink-700;
   }
   .btn-outline {
-    @apply btn text-slate-200 border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20;
+    @apply btn text-slate-100 border border-rule bg-ink-800 hover:bg-ink-700 hover:border-slate-600;
   }
   .icon-btn {
-    @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60;
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-ink-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-300;
+    @apply inline-flex items-center gap-1 rounded border border-rule bg-ink-850 px-1.5 py-0.5 text-[11px] font-medium text-slate-300;
   }
   .input {
-    @apply w-full rounded-lg border border-white/10 bg-ink-950/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/20 transition;
+    @apply w-full rounded-md border border-rule bg-ink-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20 transition;
   }
   .kbd {
-    @apply inline-flex items-center rounded border border-white/15 bg-white/[0.05] px-1.5 py-px font-mono text-[10px] text-slate-400;
+    @apply inline-flex items-center rounded border border-rule bg-ink-850 px-1.5 py-px font-mono text-[10.5px] text-slate-400;
   }
+  /* Sentence-case section heading: weight and colour carry it, not tracking or caps. */
   .section-label {
-    @apply text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-500;
+    @apply text-[12px] font-semibold text-slate-400;
   }
   .gradient-text {
-    @apply bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-400 bg-clip-text text-transparent;
+    @apply text-cyan-300;
   }
   .skeleton {
-    @apply rounded-md bg-gradient-to-r from-white/[0.04] via-white/[0.09] to-white/[0.04] bg-[length:800px_100%] animate-shimmer;
+    @apply rounded-md bg-gradient-to-r from-ink-800 via-ink-700 to-ink-800 bg-[length:800px_100%] animate-shimmer;
+  }
+  .panel-title {
+    @apply font-display text-[15px] font-semibold text-slate-100;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 /* Markdown (copilot answers) */
 .md {
-  @apply text-[13px] leading-relaxed text-slate-300;
+  @apply text-[13.5px] leading-relaxed text-slate-300;
 }
 .md h1,
 .md h2,
 .md h3 {
-  @apply text-slate-100 font-semibold mb-2 mt-1;
+  @apply font-display text-slate-100 font-semibold mb-2 mt-1;
 }
 .md h3 {
-  @apply text-[14px];
+  @apply text-[15px];
 }
 .md p {
   @apply mb-2;
 }
 .md ul {
-  @apply mb-2 ml-4 list-disc space-y-0.5 marker:text-slate-600;
+  @apply mb-2 ml-4 list-disc space-y-1 marker:text-slate-600;
 }
 .md ol {
-  @apply mb-2 ml-4 list-decimal space-y-0.5 marker:text-slate-500;
+  @apply mb-2 ml-4 list-decimal space-y-1 marker:text-slate-500;
 }
 .md strong {
   @apply text-slate-100 font-semibold;
 }
 .md code {
-  @apply rounded bg-white/[0.06] px-1 py-px font-mono text-[11.5px] text-cyan-200;
+  @apply rounded bg-ink-700 px-1 py-px font-mono text-[12px] text-cyan-200;
 }
 .md pre {
-  @apply mb-2 overflow-x-auto rounded-lg bg-ink-950 p-3;
+  @apply mb-2 overflow-x-auto rounded-md bg-ink-950 p-3;
 }
 .md pre code {
   @apply bg-transparent p-0 text-slate-300;
 }
 .md blockquote {
-  @apply my-2 rounded-r-lg border-l-2 border-amber-400/60 bg-amber-400/[0.06] px-3 py-2 text-slate-300;
+  @apply my-2 border-l-2 border-signal/70 bg-signal/[0.06] px-3 py-2 text-slate-300;
 }
 .md blockquote p {
   @apply mb-0;
@@ -128,7 +171,7 @@ body {
 }
 .md th,
 .md td {
-  @apply border border-white/10 px-2 py-1 text-left;
+  @apply border border-rule px-2 py-1 text-left;
 }
 .md em {
   @apply text-slate-400;
@@ -136,15 +179,15 @@ body {
 
 /* Monaco highlight decorations */
 .ca-line-highlight {
-  background: rgba(34, 211, 238, 0.09);
-  border-left: 2px solid rgba(34, 211, 238, 0.8);
+  background: rgba(95, 180, 255, 0.1);
+  border-left: 2px solid rgba(95, 180, 255, 0.85);
 }
 .ca-line-glyph {
-  background: linear-gradient(180deg, #22d3ee, #8b5cf6);
+  background: #5fb4ff;
   width: 3px !important;
   margin-left: 4px;
   border-radius: 2px;
 }
 .ca-line-target {
-  background: rgba(139, 92, 246, 0.18);
+  background: rgba(255, 181, 71, 0.16);
 }
